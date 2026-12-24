@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SANEERO — Pengawasan Produksi</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
+    .modal-backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(2px); }
+    .btn-tap:active { transform: scale(0.98); }
+  </style>
+</head>
+<body class="min-h-screen pb-20">
+  <div id="toast" class="fixed top-4 right-4 z-[90] hidden max-w-xs rounded-xl bg-slate-900 px-4 py-3 text-xs font-medium text-white shadow-lg"></div>
+
+  <!-- PIN Overlay -->
+  <div id="pinOverlay" class="fixed inset-0 z-[80] flex items-center justify-center bg-slate-950/90 p-4">
+    <div class="w-full max-w-xs rounded-2xl bg-white p-6 shadow-2xl">
+      <div class="mb-4 text-center">
+        <div class="mx-auto mb-2 flex h-11 w-11 items-center justify-center rounded-xl bg-amber-600 text-sm font-bold text-white">PR</div>
+        <h1 class="text-base font-bold">SANEERO Produksi</h1>
+        <p class="text-[11px] text-slate-500">Masukkan PIN Divisi Produksi</p>
+      </div>
+      <div id="pinDots" class="mb-3 flex justify-center gap-2.5">
+        <span class="h-3 w-3 rounded-full bg-slate-200"></span>
+        <span class="h-3 w-3 rounded-full bg-slate-200"></span>
+        <span class="h-3 w-3 rounded-full bg-slate-200"></span>
+        <span class="h-3 w-3 rounded-full bg-slate-200"></span>
+      </div>
+      <p id="pinError" class="mb-2 hidden text-center text-xs text-rose-600">PIN salah.</p>
+      <div class="grid grid-cols-3 gap-2">
+        <button type="button" data-pin="1" class="pin-btn rounded-xl bg-slate-100 py-2.5 text-sm font-semibold">1</button>
+        <button type="button" data-pin="2" class="pin-btn rounded-xl bg-slate-100 py-2.5 text-sm font-semibold">2</button>
+        <button type="button" data-pin="3" class="pin-btn rounded-xl bg-slate-100 py-2.5 text-sm font-semibold">3</button>
+        <button type="button" data-pin="4" class="pin-btn rounded-xl bg-slate-100 py-2.5 text-sm font-semibold">4</button>
+        <button type="button" data-pin="5" class="pin-btn rounded-xl bg-slate-100 py-2.5 text-sm font-semibold">5</button>
+        <button type="button" data-pin="6" class="pin-btn rounded-xl bg-slate-100 py-2.5 text-sm font-semibold">6</button>
+        <button type="button" data-pin="7" class="pin-btn rounded-xl bg-slate-100 py-2.5 text-sm font-semibold">7</button>
+        <button type="button" data-pin="8" class="pin-btn rounded-xl bg-slate-100 py-2.5 text-sm font-semibold">8</button>
+        <button type="button" data-pin="9" class="pin-btn rounded-xl bg-slate-100 py-2.5 text-sm font-semibold">9</button>
+        <button type="button" id="pinClear" class="rounded-xl bg-slate-100 py-2.5 text-xs font-semibold text-slate-600">Hapus</button>
+        <button type="button" data-pin="0" class="pin-btn rounded-xl bg-slate-100 py-2.5 text-sm font-semibold">0</button>
+        <button type="button" id="pinBack" class="rounded-xl bg-slate-100 py-2.5 text-xs font-semibold text-slate-600">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3">
+      <div>
+        <h1 class="text-sm font-bold text-slate-900">SANEERO · Pengawasan Produksi</h1>
+        <p class="text-[11px] text-slate-500">Kain (Roll) → Kaos Polos → Proses Sablon → Sudah Disablon → Packing &amp; Reject</p>
+      </div>
+      <div class="flex gap-2">
+        <button type="button" id="openSpkBtn" class="btn-tap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">+ SPK</button>
+        <span id="fbLiveBadge" class="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">Sync...</span>
+        <button type="button" id="lockBtn" class="btn-tap rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700">Kunci</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="mx-auto max-w-5xl px-4 py-4 space-y-4">
+    <div id="stageCounters" class="grid grid-cols-2 gap-2.5 sm:grid-cols-5"></div>
+    <div id="fabricInvStrip" class="rounded-2xl border border-slate-200 bg-white p-3.5"></div>
+    <div id="batchList" class="space-y-3"></div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+      <div class="flex items-center justify-between">
+        <h2 class="text-sm font-bold text-slate-900">Riwayat Kaos Reject &amp; Alasan</h2>
+        <span id="rejectTotLabel" class="text-xs font-semibold text-rose-700">0 pcs</span>
+      </div>
+      <div id="rejectList" class="space-y-2"></div>
+    </div>
+  </main>
+
+  <!-- MODAL: Buat SPK -->
+  <div id="spkModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+      <div class="mb-3 flex justify-between"><h3 class="text-sm font-bold">Buat Batch Produksi (SPK)</h3><button type="button" data-close="spkModal" class="text-xs text-slate-500">Tutup</button></div>
+      <form id="spkForm" class="space-y-3 text-xs">
+        <div><label class="mb-1 block font-medium">Artikel</label><select id="spArt" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2"></select></div>
+        <div>
+          <label class="mb-1 block font-medium">Pilih Stok Kain (Jenis Bahan &amp; Warna)</label>
+          <select id="spFabric" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="mb-1 block font-medium">Pakai (Roll)</label><input id="spRolls" type="number" min="0.5" step="0.5" value="1" required class="w-full rounded-lg border border-slate-200 px-2 py-2" /></div>
+          <div><label class="mb-1 block font-medium">Target (pcs)</label><input id="spQty" type="number" min="1" value="60" required class="w-full rounded-lg border border-slate-200 px-2 py-2" /></div>
+        </div>
+        <div><label class="mb-1 block font-medium">Target Selesai</label><input id="spEta" type="date" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+        <button type="submit" class="w-full rounded-lg bg-slate-900 py-2.5 font-semibold text-white">Mulai Batch &amp; Potong Kain</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Pindah Tahap & Reject -->
+  <div id="advModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+      <div class="mb-3 flex justify-between"><h3 class="text-sm font-bold">Pindahkan Tahap Produksi</h3><button type="button" data-close="advModal" class="text-xs text-slate-500">Tutup</button></div>
+      <form id="advForm" class="space-y-3 text-xs">
+        <input type="hidden" id="advId" />
+        <p id="advInfo" class="rounded-lg bg-slate-50 px-3 py-2 font-medium text-slate-700"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="mb-1 block font-medium">Kaos Reject (pcs)</label><input id="advRej" type="number" min="0" value="0" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+          <div><label class="mb-1 block font-medium">Alasan Reject</label><select id="advReason" class="w-full rounded-lg border border-slate-200 px-2 py-2"><option>Sablon miring / retak</option><option>Jahitan meleset / lepas</option><option>Kain sobek / bolong</option><option>Noda / kotor</option><option>Salah ukuran</option><option>Lainnya</option></select></div>
+        </div>
+        <div><label class="mb-1 block font-medium">Catatan (Opsional)</label><input id="advNote" placeholder="Area dada kanan luntur" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+        <p id="advPreview" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-800"></p>
+        <button type="submit" class="w-full rounded-lg bg-slate-900 py-2.5 font-semibold text-white">Konfirmasi &amp; Update Stok</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    
+    function parseMoney(v) {
+      return Number(String(v == null ? '' : v).replace(/[^\d]/g, '')) || 0;
+    }
+    function formatMoneyStr(v) {
+      const n = parseMoney(v);
+      return n ? n.toLocaleString('id-ID') : '';
+    }
+    function setMoneyVal(id, v) {
+      const el = typeof id === 'string' ? document.getElementById(id) : id;
+      if (!el) return;
+      const n = Number(v || 0);
+      el.value = n > 0 ? Math.round(n).toLocaleString('id-ID') : '';
+    }
+    function bindMoneyInputs(root) {
+      (root || document).querySelectorAll('.money-input').forEach(el => {
+        if (el.dataset.moneyBound) return;
+        el.dataset.moneyBound = '1';
+        el.addEventListener('input', () => {
+          const digits = el.value.replace(/[^\d]/g, '');
+          el.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+        });
+        if (el.value) {
+          const digits = el.value.replace(/[^\d]/g, '');
+          el.value = digits ? Number(digits).toLocaleString('id-ID') : '';
+        }
+      });
+    }
+const STORAGE_KEY = 'saneero_pusat_v1';
+    const STAGES = ['Kain/Potong', 'Jahit (Polos)', 'Proses Sablon', 'Sudah Disablon', 'Selesai (Packing)'];
+    const SIZES = ['S', 'M', 'L', 'XL', 'XXL'];
+    function formatRp(n) { return 'Rp' + Math.round(Number(n || 0)).toLocaleString('id-ID'); }
+    function loadState() {
+      let d = null;
+      try { const r = localStorage.getItem(STORAGE_KEY); if (r) d = JSON.parse(r); } catch (e) {}
+      if (!d) d = { config: { pins: { pusat: '1234', produksi: '4444' } }, articles: [{ id: 'SNR-SS-001', name: 'Wholesome', color: 'Black', stock: { S: 2, M: 3, L: 4, XL: 1, XXL: 0 } }], batches: [], fabricRolls: 12, rejects: [], cashflow: [] };
+      if (!Array.isArray(d.fabricInventory) || !d.fabricInventory.length) {
+        d.fabricInventory = [
+          { id: 'FAB-1', material: 'Cotton Combed 30s', color: 'Hitam', rolls: 7 },
+          { id: 'FAB-2', material: 'Cotton Combed 30s', color: 'Putih', rolls: 5 }
+        ];
+      }
+      d.fabricRolls = d.fabricInventory.reduce((s, f) => s + Number(f.rolls || 0), 0);
+      return d;
+    }
+    function saveState() {
+      try { state._updatedAt = Date.now(); localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      if (typeof scheduleFirebasePush === 'function') scheduleFirebasePush();
+    }
+    let state = loadState();
+    let pinBuf = '';
+    function toast(m) { const e = document.getElementById('toast'); e.textContent = m; e.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => e.classList.add('hidden'), 2400); }
+    function openModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
+    function closeModal(id) { const m = document.getElementById(id); m.classList.add('hidden'); m.classList.remove('flex'); }
+    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => closeModal(b.dataset.close)));
+
+    function updDots() { document.querySelectorAll('#pinDots span').forEach((d, i) => d.className = i < pinBuf.length ? 'h-3 w-3 rounded-full bg-amber-600' : 'h-3 w-3 rounded-full bg-slate-200'); }
+    document.querySelectorAll('.pin-btn').forEach(b => b.addEventListener('click', () => {
+      const target = state.config?.pins?.produksi || '4444';
+      if (pinBuf.length < target.length) {
+        pinBuf += b.dataset.pin; updDots();
+        if (pinBuf.length === target.length) setTimeout(() => {
+          if (pinBuf === target || pinBuf === (state.config?.pins?.pusat || '1234')) {
+            document.getElementById('pinOverlay').classList.add('hidden'); document.getElementById('pinError').classList.add('hidden'); pinBuf = ''; updDots(); render();
+          } else { document.getElementById('pinError').classList.remove('hidden'); pinBuf = ''; updDots(); }
+        }, 120);
+      }
+    }));
+    document.getElementById('pinClear').addEventListener('click', () => { pinBuf = ''; updDots(); });
+    document.getElementById('pinBack').addEventListener('click', () => { pinBuf = pinBuf.slice(0, -1); updDots(); });
+    document.getElementById('lockBtn').addEventListener('click', () => { pinBuf = ''; updDots(); document.getElementById('pinOverlay').classList.remove('hidden'); });
+
+    function render() {
+      const batches = state.batches || [];
+      const rejects = state.rejects || [];
+      const polos = batches.filter(b => b.stage === 'Jahit (Polos)').reduce((s, b) => s + Number(b.activeQty ?? b.targetQty ?? 0), 0);
+      const proses = batches.filter(b => b.stage === 'Proses Sablon').reduce((s, b) => s + Number(b.activeQty ?? b.targetQty ?? 0), 0);
+      const doneSbl = batches.filter(b => b.stage === 'Sudah Disablon').reduce((s, b) => s + Number(b.activeQty ?? b.targetQty ?? 0), 0);
+      const totRej = rejects.reduce((s, r) => s + Number(r.qty || 0), 0);
+
+      document.getElementById('stageCounters').innerHTML = `
+        <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Stok Kain</p><p class="text-lg font-bold">${Number(state.fabricRolls || 0)} roll</p></div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Kaos Polos</p><p class="text-lg font-bold">${polos} pcs</p></div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Proses Sablon</p><p class="text-lg font-bold text-amber-700">${proses} pcs</p></div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Sudah Disablon</p><p class="text-lg font-bold text-emerald-700">${doneSbl} pcs</p></div>
+        <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3 col-span-2 sm:col-span-1"><p class="text-[11px] text-rose-700">Kaos Reject</p><p class="text-lg font-bold text-rose-700">${totRej} pcs</p></div>`;
+
+      const fabInv = state.fabricInventory || [];
+      document.getElementById('fabricInvStrip').innerHTML = `
+        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-xs font-bold text-slate-800">Stok Kain Tersedia (otomatis dari Keuangan → Pembelian Kain)</h2>
+          <span class="text-[11px] text-slate-500">Total: <strong>${fabInv.reduce((s, f) => s + Number(f.rolls || 0), 0)} roll</strong></span>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          ${fabInv.length ? fabInv.map(f => `<span class="rounded-lg border ${Number(f.rolls) > 0 ? 'border-slate-200 bg-slate-50 text-slate-800' : 'border-rose-200 bg-rose-50 text-rose-700'} px-2.5 py-1 text-[11px] font-medium">${f.material} · ${f.color}: <strong>${f.rolls} roll</strong></span>`).join('') : '<span class="text-[11px] text-slate-400">Belum ada stok kain. Catat di aplikasi Keuangan → Pembelian Kain.</span>'}
+        </div>`;
+
+      document.getElementById('batchList').innerHTML = batches.length ? batches.map(b => {
+        const idx = STAGES.indexOf(b.stage);
+        const done = b.stage === 'Selesai (Packing)';
+        const qty = Number(b.activeQty ?? b.targetQty ?? 0);
+        return `
+          <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
+            <div class="flex flex-wrap justify-between gap-2">
+              <div><h3 class="text-sm font-bold">${b.id} · ${b.articleName}</h3><p class="text-[11px] text-slate-500">Kain: ${b.rollsUsed || 1} roll${b.fabricLabel ? " (" + b.fabricLabel + ")" : ""} · Lolos: <strong>${qty} pcs</strong>${b.rejectQty ? ` · Reject: <strong class="text-rose-600">${b.rejectQty} pcs</strong>` : ''} · ETA ${b.etaDate}</p></div>
+              <span class="text-xs font-semibold text-slate-500">Target ${b.targetQty} pcs</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              ${STAGES.map((st, i) => `<span class="rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${i < idx ? 'bg-emerald-100 text-emerald-800' : i === idx ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-400'}">${st}</span>`).join('')}
+            </div>
+            <div class="flex justify-end">
+              ${done ? `<span class="text-xs font-semibold text-emerald-700">✓ ${qty} pcs sudah masuk stok katalog</span>` : `<button type="button" data-adv="${b.id}" class="adv-btn rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">Lanjut → ${STAGES[idx + 1]}</button>`}
+            </div>
+          </div>`;
+      }).join('') : '<p class="text-xs text-slate-400">Belum ada batch SPK aktif.</p>';
+
+      document.querySelectorAll('.adv-btn').forEach(btn => btn.addEventListener('click', () => {
+        const b = state.batches.find(x => x.id === btn.dataset.adv); if (!b) return;
+        const qty = Number(b.activeQty ?? b.targetQty ?? 0);
+        const nxt = STAGES[STAGES.indexOf(b.stage) + 1];
+        document.getElementById('advId').value = b.id;
+        document.getElementById('advInfo').textContent = `${b.id}: ${b.stage} → ${nxt} (${qty} pcs)`;
+        document.getElementById('advRej').value = 0; document.getElementById('advRej').max = qty; document.getElementById('advNote').value = '';
+        updAdvPreview(); openModal('advModal');
+      }));
+
+      document.getElementById('rejectTotLabel').textContent = totRej + ' pcs';
+      document.getElementById('rejectList').innerHTML = rejects.length ? rejects.map(r => `
+        <div class="flex flex-wrap justify-between gap-2 rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2 text-xs">
+          <div><span class="font-bold text-rose-800">${r.qty} pcs</span> · <span class="font-semibold">${r.articleName}</span> (${r.batchId} · ${r.stage})<div class="text-[11px] text-rose-700">Alasan: ${r.reason}${r.note ? ' — ' + r.note : ''}</div></div>
+          <span class="text-[10px] text-slate-400">${r.date}</span>
+        </div>`).join('') : '<p class="text-xs text-slate-400">Belum ada catatan reject.</p>';
+    }
+
+    function updAdvPreview() {
+      const b = state.batches.find(x => x.id === document.getElementById('advId').value); if (!b) return;
+      const qty = Number(b.activeQty ?? b.targetQty ?? 0);
+      const rej = Math.max(0, Math.min(qty, Number(document.getElementById('advRej').value || 0)));
+      const nxt = STAGES[STAGES.indexOf(b.stage) + 1] || 'Selesai';
+      document.getElementById('advPreview').textContent = `Otomatis pindah ke ${nxt}: ${qty - rej} pcs lolos` + (rej > 0 ? ` · ${rej} pcs ke Reject` : '');
+    }
+    document.getElementById('advRej').addEventListener('input', updAdvPreview);
+
+    document.getElementById('advForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const b = state.batches.find(x => x.id === document.getElementById('advId').value); if (!b) return;
+      const qty = Number(b.activeQty ?? b.targetQty ?? 0);
+      const rej = Math.max(0, Math.min(qty, Number(document.getElementById('advRej').value || 0)));
+      const pass = qty - rej;
+      const prev = b.stage;
+      b.stage = STAGES[STAGES.indexOf(b.stage) + 1];
+      b.activeQty = pass;
+      if (rej > 0) {
+        if (!Array.isArray(state.rejects)) state.rejects = [];
+        state.rejects.unshift({ id: 'RJ-' + Date.now(), date: new Date().toISOString().slice(0, 10), batchId: b.id, articleName: b.articleName, stage: prev, qty: rej, reason: document.getElementById('advReason').value, note: document.getElementById('advNote').value.trim() });
+        b.rejectQty = Number(b.rejectQty || 0) + rej;
+      }
+      if (b.stage === 'Selesai (Packing)' && !b.stockedIn) {
+        const art = (state.articles || []).find(a => a.id === b.articleId);
+        if (art && pass > 0) {
+          const per = Math.floor(pass / SIZES.length);
+          SIZES.forEach((sz, i) => art.stock[sz] = Number(art.stock[sz] || 0) + per + (i === 2 ? pass - per * SIZES.length : 0));
+          art.lastRestockDate = new Date().toISOString().slice(0, 10);
+        }
+        b.stockedIn = true;
+      }
+      saveState(); closeModal('advModal'); render(); toast(`Tahap ${b.id} diperbarui.`);
+    });
+
+
+    document.getElementById('openSpkBtn').addEventListener('click', () => {
+      document.getElementById('spArt').innerHTML = (state.articles || []).map(a => `<option value="${a.id}">${a.name} (${a.color})</option>`).join('');
+      const fabInv = state.fabricInventory || [];
+      document.getElementById('spFabric').innerHTML = fabInv.length
+        ? fabInv.map(f => `<option value="${f.id}">${f.material} · ${f.color} (sisa ${f.rolls} roll)</option>`).join('')
+        : '<option value="">Belum ada stok kain</option>';
+      const d = new Date(); d.setDate(d.getDate() + 10); document.getElementById('spEta').value = d.toISOString().slice(0, 10);
+      openModal('spkModal');
+    });
+    document.getElementById('spkForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const art = (state.articles || []).find(a => a.id === document.getElementById('spArt').value); if (!art) return;
+      const fab = (state.fabricInventory || []).find(f => f.id === document.getElementById('spFabric').value);
+      const rolls = Number(document.getElementById('spRolls').value || 0);
+      if (!fab) { toast('Pilih stok kain yang tersedia dulu.'); return; }
+      if (rolls > Number(fab.rolls || 0)) { toast(`Stok ${fab.material} ${fab.color} hanya sisa ${fab.rolls} roll.`); return; }
+      const qty = Number(document.getElementById('spQty').value || 0);
+      const cost = 0;
+      const id = 'SPK-' + String((state.batches || []).length + 1).padStart(2, '0');
+      fab.rolls = Math.max(0, Number(fab.rolls || 0) - rolls);
+      state.fabricRolls = (state.fabricInventory || []).reduce((s, f) => s + Number(f.rolls || 0), 0);
+      if (!Array.isArray(state.batches)) state.batches = [];
+      state.batches.unshift({ id, articleId: art.id, articleName: `${art.name} (${art.color})`, fabricLabel: `${fab.material} · ${fab.color}`, stage: 'Kain/Potong', targetQty: qty, activeQty: qty, rejectQty: 0, rollsUsed: rolls, cost, etaDate: document.getElementById('spEta').value, stockedIn: false });
+      if (cost > 0) { if (!Array.isArray(state.cashflow)) state.cashflow = []; state.cashflow.unshift({ id: 'CF-' + Date.now(), date: new Date().toISOString().slice(0, 10), type: 'out', category: 'Kain & Bahan', note: `Biaya awal ${id} (${art.name})`, method: 'Transfer', amount: cost }); }
+      saveState(); closeModal('spkModal'); render(); toast(`${id} dibuat, ${rolls} roll kain terpotong.`);
+    });
+
+    render();
+  
+    bindMoneyInputs();
+  
+    // ========== REAL-TIME FIREBASE SYNC (SANEERO LIVE) ==========
+    const DEFAULT_FIREBASE_URL = 'https://saneero-store-default-rtdb.asia-southeast1.firebasedatabase.app';
+    const DEFAULT_DRIVE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxcYmmD3VxnuSlvi-Cr-_dfoEVPZtI_hK3R-KvpovhLYpEyBTiqdurZC2LWBOtoFPvSjw/exec';
+    let _fbSyncTimer = null;
+    let _fbLastPushTs = 0;
+    let _fbApplyingRemote = false;
+
+    function getFirebaseEndpoint() {
+      const base = String((state && state.config && state.config.firebaseUrl) || DEFAULT_FIREBASE_URL || '').trim().replace(/\/+$/, '');
+      if (!base) return '';
+      return base + '/saneero_v1.json';
+    }
+
+    function ensureLiveDefaults() {
+      if (!state.config) state.config = {};
+      if (!state.config.firebaseUrl) state.config.firebaseUrl = DEFAULT_FIREBASE_URL;
+      if (!state.config.driveScriptUrl) state.config.driveScriptUrl = DEFAULT_DRIVE_SCRIPT_URL;
+    }
+
+    function setSyncBadge(status, label) {
+      const el = document.getElementById('fbLiveBadge');
+      if (!el) return;
+      el.textContent = label || (status === 'live' ? 'Live' : status === 'syncing' ? 'Menyimpan...' : 'Offline');
+      if (status === 'live') {
+        el.className = 'shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800';
+      } else if (status === 'syncing') {
+        el.className = 'shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800';
+      } else {
+        el.className = 'shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800';
+      }
+    }
+
+    async function pushToFirebase() {
+      const ep = getFirebaseEndpoint();
+      if (!ep || _fbApplyingRemote) return;
+      try {
+        setSyncBadge('syncing', 'Menyimpan...');
+        state._updatedAt = Date.now();
+        _fbLastPushTs = state._updatedAt;
+        const res = await fetch(ep, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        });
+        if (res.ok) setSyncBadge('live', 'Terhubung');
+        else setSyncBadge('offline', 'Gagal Sync');
+      } catch (e) {
+        setSyncBadge('offline', 'Offline (Lokal)');
+      }
+    }
+
+    function scheduleFirebasePush() {
+      if (_fbApplyingRemote) return;
+      clearTimeout(_fbSyncTimer);
+      _fbSyncTimer = setTimeout(pushToFirebase, 300);
+    }
+
+    function isUserEditingForm() {
+      const ae = document.activeElement;
+      if (!ae) return false;
+      const tag = ae.tagName;
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+    }
+
+    function applyRemoteState(remote) {
+      if (!remote || typeof remote !== 'object' || !remote.config) return;
+      if (remote._updatedAt && Number(remote._updatedAt) <= Number(_fbLastPushTs)) return;
+      _fbApplyingRemote = true;
+      state = remote;
+      ensureLiveDefaults();
+      if (!Array.isArray(state.articles)) state.articles = [];
+      if (!Array.isArray(state.sales)) state.sales = [];
+      if (!Array.isArray(state.debts)) state.debts = [];
+      if (!Array.isArray(state.cashflow)) state.cashflow = [];
+      if (!Array.isArray(state.batches)) state.batches = [];
+      if (!Array.isArray(state.rejects)) state.rejects = [];
+      if (!Array.isArray(state.fabricInventory)) state.fabricInventory = [];
+      if (!Array.isArray(state.workers)) state.workers = [];
+      if (!Array.isArray(state.productTypes)) state.productTypes = ['Short Sleeve', 'Longsleeve'];
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      _fbApplyingRemote = false;
+      if (!isUserEditingForm()) {
+        if (typeof renderAll === 'function') renderAll();
+        else if (typeof render === 'function') render();
+      }
+      setSyncBadge('live', 'Terhubung');
+    }
+
+    async function initRealtimeSync() {
+      ensureLiveDefaults();
+      const ep = getFirebaseEndpoint();
+      if (!ep) return;
+      try {
+        const res = await fetch(ep);
+        if (res.ok) {
+          const data = await res.json();
+          if (data && data.config) {
+            applyRemoteState(data);
+          } else {
+            // First-time seed into empty Firebase DB
+            await pushToFirebase();
+          }
+        }
+      } catch (e) {
+        setSyncBadge('offline', 'Offline (Lokal)');
+      }
+
+      // Real-time SSE listener via Firebase REST streaming
+      try {
+        const es = new EventSource(ep);
+        es.addEventListener('put', (ev) => {
+          try {
+            const msg = JSON.parse(ev.data);
+            if (msg && msg.path === '/' && msg.data) applyRemoteState(msg.data);
+          } catch (err) {}
+        });
+        es.onopen = () => setSyncBadge('live', 'Terhubung');
+        es.onerror = () => setSyncBadge('offline', 'Reconnecting...');
+      } catch (e) {}
+
+      // Light backup polling every 12s (keeps mobile browsers synced after sleep)
+      setInterval(async () => {
+        if (document.hidden || isUserEditingForm()) return;
+        try {
+          const r = await fetch(ep);
+          if (r.ok) {
+            const d = await r.json();
+            if (d && d.config && d._updatedAt !== state._updatedAt) applyRemoteState(d);
+          }
+        } catch (e) {}
+      }, 12000);
+    }
+
+    initRealtimeSync();
+  </script>
+</body>
+</html>
