@@ -48,15 +48,19 @@
   </div>
 
   <header class="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
-    <div class="mx-auto flex max-w-5xl items-center justify-between gap-2 px-4 py-3">
-      <div>
-        <h1 class="text-sm font-bold text-slate-900">SANEERO · Pengawasan Produksi</h1>
-        <p class="text-[11px] text-slate-500">Kain (Roll) → Kaos Polos → Proses Sablon → Sudah Disablon → Packing &amp; Reject</p>
+    <div class="mx-auto flex max-w-5xl flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+      <div class="flex items-start justify-between gap-2 min-w-0">
+        <div class="min-w-0">
+          <h1 class="text-sm font-bold text-slate-900">SANEERO · Pengawasan Produksi</h1>
+          <p class="text-[11px] text-slate-500">Kain → Stok Kaos Polos (Jual / Sablon) → Sablon → Packing</p>
+        </div>
+        <span id="fbLiveBadge" class="shrink-0 self-start whitespace-nowrap inline-flex items-center rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-semibold text-sky-800">Sync...</span>
       </div>
-      <div class="flex gap-2">
-        <button type="button" id="openSpkBtn" class="btn-tap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">+ SPK</button>
-        <span id="fbLiveBadge" class="shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800">Sync...</span>
-        <button type="button" id="lockBtn" class="btn-tap rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700">Kunci</button>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" id="openPlainProdBtn" class="btn-tap whitespace-nowrap rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-800">+ Kaos Polos</button>
+        <button type="button" id="openSpkBtn" class="btn-tap whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white">+ Sablon</button>
+        <button type="button" id="notifBtn" title="Notifikasi Perubahan" class="btn-tap relative rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700">🔔<span id="notifBadge" class="hidden absolute -top-1.5 -right-1.5 min-w-[16px] h-4 rounded-full bg-rose-600 px-1 text-[10px] font-bold leading-4 text-white text-center">0</span></button>
+        <button type="button" id="lockBtn" class="btn-tap whitespace-nowrap rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700">Kunci</button>
       </div>
     </div>
   </header>
@@ -64,6 +68,17 @@
   <main class="mx-auto max-w-5xl px-4 py-4 space-y-4">
     <div id="stageCounters" class="grid grid-cols-2 gap-2.5 sm:grid-cols-5"></div>
     <div id="fabricInvStrip" class="rounded-2xl border border-slate-200 bg-white p-3.5"></div>
+    <div id="plainStockStrip" class="rounded-2xl border border-slate-200 bg-white p-3.5 space-y-2.5"></div>
+    <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-sm font-bold text-slate-900">Katalog &amp; Stok Artikel</h2>
+          <p class="text-[11px] text-slate-500">Edit stok/artikel di sini otomatis tercatat ke Audit Trail Pusat &amp; notifikasi.</p>
+        </div>
+        <input id="catSearch" type="search" placeholder="Cari SKU / nama / warna..." class="w-full sm:w-56 rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:outline-none" />
+      </div>
+      <div id="prodCatalogList" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
+    </div>
     <div id="batchList" class="space-y-3"></div>
     <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
       <div class="flex items-center justify-between">
@@ -74,22 +89,55 @@
     </div>
   </main>
 
-  <!-- MODAL: Buat SPK -->
+  <!-- MODAL: Potong & Jahit Kain -> Stok Kaos Polos -->
+  <div id="plainProdModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
+      <div class="mb-3 flex justify-between"><h3 class="text-sm font-bold">Potong &amp; Jahit → Stok Kaos Polos</h3><button type="button" data-close="plainProdModal" class="text-xs text-slate-500">Tutup</button></div>
+      <form id="plainProdForm" class="space-y-3 text-xs">
+        <div>
+          <label class="mb-1 block font-medium">Pilih Stok Kain (Bahan &amp; Warna)</label>
+          <select id="ppFabric" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2"></select>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="mb-1 block font-medium">Pakai Kain (Roll)</label><input id="ppRolls" type="number" min="0.5" step="0.5" value="1" required class="w-full rounded-lg border border-slate-200 px-2 py-2" /></div>
+          <div><label class="mb-1 block font-medium">Hasil Kaos Polos (pcs)</label><input id="ppQty" type="number" min="1" value="60" required class="w-full rounded-lg border border-slate-200 px-2 py-2" /></div>
+        </div>
+        <div><label class="mb-1 block font-medium">Catatan (Opsional)</label><input id="ppNote" placeholder="Mis: potong & jahit batch mingguan" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+        <button type="submit" class="w-full rounded-lg bg-slate-900 py-2.5 font-semibold text-white">Simpan ke Stok Kaos Polos</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Jual Kaos Polos Langsung -->
+  <div id="sellPlainModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-xs rounded-2xl bg-white p-5 shadow-xl">
+      <div class="mb-3 flex justify-between"><h3 class="text-sm font-bold">Jual Kaos Polos</h3><button type="button" data-close="sellPlainModal" class="text-xs text-slate-500">Tutup</button></div>
+      <form id="sellPlainForm" class="space-y-3 text-xs">
+        <input type="hidden" id="spSellId" />
+        <p id="spSellInfo" class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 font-semibold text-slate-800"></p>
+        <div><label class="mb-1 block font-medium">Jumlah Dijual (pcs)</label><input id="spSellQty" type="number" min="1" value="1" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+        <div><label class="mb-1 block font-medium">Pembeli / Keterangan</label><input id="spSellNote" required placeholder="Mis: Toko Maju / ecer" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+        <button type="submit" class="w-full rounded-lg bg-emerald-700 py-2 font-semibold text-white">Catat &amp; Potong Stok Polos</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Ambil Kaos Polos -> Pesanan Sablon -->
   <div id="spkModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
     <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
-      <div class="mb-3 flex justify-between"><h3 class="text-sm font-bold">Buat Batch Produksi (SPK)</h3><button type="button" data-close="spkModal" class="text-xs text-slate-500">Tutup</button></div>
+      <div class="mb-3 flex justify-between"><h3 class="text-sm font-bold">Ambil Kaos Polos → Proses Sablon</h3><button type="button" data-close="spkModal" class="text-xs text-slate-500">Tutup</button></div>
       <form id="spkForm" class="space-y-3 text-xs">
-        <div><label class="mb-1 block font-medium">Artikel</label><select id="spArt" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2"></select></div>
+        <div><label class="mb-1 block font-medium">Artikel Tujuan (Sablon)</label><select id="spArt" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2"></select></div>
         <div>
-          <label class="mb-1 block font-medium">Pilih Stok Kain (Jenis Bahan &amp; Warna)</label>
+          <label class="mb-1 block font-medium">Ambil dari Stok Kaos Polos</label>
           <select id="spFabric" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2"></select>
         </div>
         <div class="grid grid-cols-2 gap-2">
-          <div><label class="mb-1 block font-medium">Pakai (Roll)</label><input id="spRolls" type="number" min="0.5" step="0.5" value="1" required class="w-full rounded-lg border border-slate-200 px-2 py-2" /></div>
-          <div><label class="mb-1 block font-medium">Target (pcs)</label><input id="spQty" type="number" min="1" value="60" required class="w-full rounded-lg border border-slate-200 px-2 py-2" /></div>
+          <div><label class="mb-1 block font-medium">Ambil (pcs)</label><input id="spQty" type="number" min="1" value="24" required class="w-full rounded-lg border border-slate-200 px-2 py-2" /></div>
+          <div><label class="mb-1 block font-medium">Target Selesai</label><input id="spEta" type="date" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
         </div>
-        <div><label class="mb-1 block font-medium">Target Selesai</label><input id="spEta" type="date" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
-        <button type="submit" class="w-full rounded-lg bg-slate-900 py-2.5 font-semibold text-white">Mulai Batch &amp; Potong Kain</button>
+        <div><label class="mb-1 block font-medium">Referensi Order / Pesanan (Opsional)</label><input id="spOrderRef" placeholder="Mis: PO Toko Bintang Jaya" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+        <button type="submit" class="w-full rounded-lg bg-slate-900 py-2.5 font-semibold text-white">Ambil Polos &amp; Mulai Sablon</button>
       </form>
     </div>
   </div>
@@ -108,6 +156,146 @@
         <div><label class="mb-1 block font-medium">Catatan (Opsional)</label><input id="advNote" placeholder="Area dada kanan luntur" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
         <p id="advPreview" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-[11px] font-semibold text-emerald-800"></p>
         <button type="submit" class="w-full rounded-lg bg-slate-900 py-2.5 font-semibold text-white">Konfirmasi &amp; Update Stok</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit Stok (Wajib Kode Perubahan) -->
+  <div id="stockEditModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Edit Stok Artikel</h3>
+        <button type="button" data-close="stockEditModal" class="text-xs font-semibold text-slate-500">Tutup</button>
+      </div>
+      <form id="stockEditForm" class="space-y-3 text-xs">
+        <input type="hidden" id="seArtId" />
+        <p id="seInfo" class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 font-semibold text-slate-800"></p>
+        <div class="grid grid-cols-5 gap-1.5 text-center">
+          <label class="text-[10px]">S<input id="seS" type="number" min="0" value="0" class="mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+          <label class="text-[10px]">M<input id="seM" type="number" min="0" value="0" class="mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+          <label class="text-[10px]">L<input id="seL" type="number" min="0" value="0" class="mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+          <label class="text-[10px]">XL<input id="seXL" type="number" min="0" value="0" class="mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+          <label class="text-[10px]">XXL<input id="seXXL" type="number" min="0" value="0" class="mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+        </div>
+        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
+          <label class="block text-[11px] font-semibold text-amber-900">Kode Perubahan Stok *</label>
+          <input id="seCode" type="text" required placeholder="Contoh: PRD-01 / OPN-02" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs uppercase" />
+          <input id="seNote" type="text" placeholder="Catatan / alasan (opsional)" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs" />
+        </div>
+        <button type="submit" class="btn-tap w-full rounded-lg bg-slate-900 py-2 font-semibold text-white">Simpan Stok &amp; Catat Audit</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit Artikel / Katalog -->
+  <div id="artEditModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Edit Katalog / Artikel</h3>
+        <button type="button" data-close="artEditModal" class="text-xs font-semibold text-slate-500">Tutup</button>
+      </div>
+      <form id="artEditForm" class="space-y-3 text-xs">
+        <input type="hidden" id="aeOrigId" />
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="mb-1 block font-medium">SKU</label><input id="aeSku" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+          <div><label class="mb-1 block font-medium">Tipe</label><select id="aeType" class="w-full rounded-lg border border-slate-200 px-2.5 py-2"></select></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="mb-1 block font-medium">Nama Artikel</label><input id="aeName" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+          <div><label class="mb-1 block font-medium">Warna</label><input id="aeColor" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div><label class="mb-1 block font-medium">HPP</label><input id="aeHpp" type="text" inputmode="numeric" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" placeholder="0" /></div>
+          <div><label class="mb-1 block font-medium">Harga Grosir</label><input id="aePrice" type="text" inputmode="numeric" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" placeholder="0" /></div>
+          <div><label class="mb-1 block font-medium">Ref. Ecer</label><input id="aeRetail" type="text" inputmode="numeric" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" placeholder="0" /></div>
+        </div>
+        <div class="grid grid-cols-5 gap-1.5 text-center">
+          <label class="text-[10px]">S<input id="aeS" type="number" min="0" value="0" class="mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs" /></label>
+          <label class="text-[10px]">M<input id="aeM" type="number" min="0" value="0" class="mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs" /></label>
+          <label class="text-[10px]">L<input id="aeL" type="number" min="0" value="0" class="mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs" /></label>
+          <label class="text-[10px]">XL<input id="aeXL" type="number" min="0" value="0" class="mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs" /></label>
+          <label class="text-[10px]">XXL<input id="aeXXL" type="number" min="0" value="0" class="mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs" /></label>
+        </div>
+        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
+          <label class="block text-[11px] font-semibold text-amber-900">Kode Perubahan Stok (Wajib jika stok diubah)</label>
+          <input id="aeCode" type="text" placeholder="Contoh: PRD-01 / ADM-WLD" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs uppercase" />
+          <input id="aeNote" type="text" placeholder="Catatan / alasan (opsional)" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs" />
+        </div>
+        <button type="submit" class="btn-tap w-full rounded-lg bg-slate-900 py-2 font-semibold text-white">Simpan Perubahan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Notifikasi Perubahan Stok & Artikel -->
+  <div id="notifModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="max-h-[85vh] w-full max-w-md flex flex-col rounded-2xl bg-white p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Notifikasi Perubahan</h3>
+        <div class="flex items-center gap-2">
+          <button type="button" id="markReadBtn" class="text-[11px] font-semibold text-emerald-700 hover:underline">Tandai Dibaca</button>
+          <button type="button" data-close="notifModal" class="text-xs font-semibold text-slate-500">Tutup</button>
+        </div>
+      </div>
+      <div id="notifList" class="space-y-2 overflow-y-auto max-h-[60vh]"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: Balance Stok Kain (Wajib Kode Balancing) -->
+  <div id="fabricEditModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Balance Stok Kain</h3>
+        <button type="button" data-close="fabricEditModal" class="text-xs font-semibold text-slate-500">Tutup</button>
+      </div>
+      <form id="fabricEditForm" class="space-y-3 text-xs">
+        <input type="hidden" id="feId" />
+        <p id="feInfo" class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 font-semibold text-slate-800"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="mb-1 block font-medium">Jumlah Roll (Fisik)</label>
+            <input id="feRolls" type="number" min="0" step="0.5" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2 font-semibold" />
+          </div>
+          <div>
+            <label class="mb-1 block font-medium">Harga / Roll (Rp)</label>
+            <input id="feCost" type="text" inputmode="numeric" placeholder="0" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" />
+          </div>
+        </div>
+        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
+          <label class="block text-[11px] font-semibold text-amber-900">Kode Balancing Stok *</label>
+          <input id="feCode" type="text" required placeholder="Contoh: OPN-KAIN / PRD-01" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs uppercase" />
+          <input id="feNote" type="text" placeholder="Catatan / alasan (opsional)" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs" />
+        </div>
+        <button type="submit" class="btn-tap w-full rounded-lg bg-slate-900 py-2 font-semibold text-white">Simpan &amp; Catat Audit</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Edit Stok & HPP Kaos Polos -->
+  <div id="plainEditModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-slate-900">Balance Stok Kaos Polos</h3>
+        <button type="button" data-close="plainEditModal" class="text-xs font-semibold text-slate-500">Tutup</button>
+      </div>
+      <form id="plainEditForm" class="space-y-3 text-xs">
+        <input type="hidden" id="peId" />
+        <p id="peInfo" class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 font-semibold text-slate-800"></p>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="mb-1 block font-medium">Jumlah Polos (pcs)</label>
+            <input id="peQty" type="number" min="0" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2 font-semibold" />
+          </div>
+          <div>
+            <label class="mb-1 block font-medium">HPP / Pcs (Rp)</label>
+            <input id="peCost" type="text" inputmode="numeric" placeholder="0" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" />
+          </div>
+        </div>
+        <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
+          <label class="block text-[11px] font-semibold text-amber-900">Kode Balancing Stok *</label>
+          <input id="peCode" type="text" required placeholder="Contoh: OPN-POLOS / PRD-01" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs uppercase" />
+          <input id="peNote" type="text" placeholder="Catatan / alasan (opsional)" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs" />
+        </div>
+        <button type="submit" class="btn-tap w-full rounded-lg bg-slate-900 py-2 font-semibold text-white">Simpan &amp; Catat Audit</button>
       </form>
     </div>
   </div>
@@ -148,14 +336,10 @@ const STORAGE_KEY = 'saneero_pusat_v1';
     function loadState() {
       let d = null;
       try { const r = localStorage.getItem(STORAGE_KEY); if (r) d = JSON.parse(r); } catch (e) {}
-      if (!d) d = { config: { pins: { pusat: '1234', produksi: '4444' } }, articles: [{ id: 'SNR-SS-001', name: 'Wholesome', color: 'Black', stock: { S: 2, M: 3, L: 4, XL: 1, XXL: 0 } }], batches: [], fabricRolls: 12, rejects: [], cashflow: [] };
-      if (!Array.isArray(d.fabricInventory) || !d.fabricInventory.length) {
-        d.fabricInventory = [
-          { id: 'FAB-1', material: 'Cotton Combed 30s', color: 'Hitam', rolls: 7 },
-          { id: 'FAB-2', material: 'Cotton Combed 30s', color: 'Putih', rolls: 5 }
-        ];
-      }
+      if (!d) d = { config: { pins: { pusat: '1234', produksi: '4444' } }, articles: [], batches: [], fabricRolls: 0, fabricInventory: [], plainStock: [], rejects: [], cashflow: [] };
+      if (!Array.isArray(d.fabricInventory)) d.fabricInventory = [];
       d.fabricRolls = d.fabricInventory.reduce((s, f) => s + Number(f.rolls || 0), 0);
+      if (!Array.isArray(d.plainStock)) d.plainStock = [];
       return d;
     }
     function saveState() {
@@ -163,6 +347,9 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       if (typeof scheduleFirebasePush === 'function') scheduleFirebasePush();
     }
     let state = loadState();
+    const AUDIT_SEEN_KEY = 'saneero_seen_audit_produksi';
+    let _lastAuditTopTs = 0;
+    let prodCatQuery = '';
     let pinBuf = '';
     function toast(m) { const e = document.getElementById('toast'); e.textContent = m; e.classList.remove('hidden'); clearTimeout(toast._t); toast._t = setTimeout(() => e.classList.add('hidden'), 2400); }
     function openModal(id) { const m = document.getElementById(id); m.classList.remove('hidden'); m.classList.add('flex'); }
@@ -186,29 +373,103 @@ const STORAGE_KEY = 'saneero_pusat_v1';
     document.getElementById('lockBtn').addEventListener('click', () => { pinBuf = ''; updDots(); document.getElementById('pinOverlay').classList.remove('hidden'); });
 
     function render() {
+      if (typeof renderProdCatalog === 'function') renderProdCatalog();
+      if (typeof updateNotifBadge === 'function') updateNotifBadge(false);
       const batches = state.batches || [];
       const rejects = state.rejects || [];
-      const polos = batches.filter(b => b.stage === 'Jahit (Polos)').reduce((s, b) => s + Number(b.activeQty ?? b.targetQty ?? 0), 0);
+      const fabArrTop = Array.isArray(state.fabricInventory) ? state.fabricInventory : [];
+      const fabTotalRolls = fabArrTop.reduce((s, f) => s + Number(f.rolls || 0), 0);
+      state.fabricRolls = fabTotalRolls;
+      const plainArr = Array.isArray(state.plainStock) ? state.plainStock : [];
+      const polos = plainArr.reduce((s, p) => s + Number(p.qty || 0), 0);
       const proses = batches.filter(b => b.stage === 'Proses Sablon').reduce((s, b) => s + Number(b.activeQty ?? b.targetQty ?? 0), 0);
       const doneSbl = batches.filter(b => b.stage === 'Sudah Disablon').reduce((s, b) => s + Number(b.activeQty ?? b.targetQty ?? 0), 0);
       const totRej = rejects.reduce((s, r) => s + Number(r.qty || 0), 0);
 
       document.getElementById('stageCounters').innerHTML = `
-        <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Stok Kain</p><p class="text-lg font-bold">${Number(state.fabricRolls || 0)} roll</p></div>
-        <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Kaos Polos</p><p class="text-lg font-bold">${polos} pcs</p></div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Stok Kain</p><p class="text-lg font-bold">${fabTotalRolls} roll</p></div>
+        <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Stok Kaos Polos</p><p class="text-lg font-bold">${polos} pcs</p></div>
         <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Proses Sablon</p><p class="text-lg font-bold text-amber-700">${proses} pcs</p></div>
         <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Sudah Disablon</p><p class="text-lg font-bold text-emerald-700">${doneSbl} pcs</p></div>
         <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3 col-span-2 sm:col-span-1"><p class="text-[11px] text-rose-700">Kaos Reject</p><p class="text-lg font-bold text-rose-700">${totRej} pcs</p></div>`;
 
       const fabInv = state.fabricInventory || [];
+      const fabTotalNom = fabInv.reduce((s, f) => s + Number(f.rolls || 0) * Number(f.costPerRoll || 0), 0);
       document.getElementById('fabricInvStrip').innerHTML = `
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-bold text-slate-800">Stok Kain Tersedia (otomatis dari Keuangan → Pembelian Kain)</h2>
-          <span class="text-[11px] text-slate-500">Total: <strong>${fabInv.reduce((s, f) => s + Number(f.rolls || 0), 0)} roll</strong></span>
+          <h2 class="text-xs font-bold text-slate-800">Stok Kain Tersedia (dari Keuangan → Pembelian Kain)</h2>
+          <span class="text-[11px] text-slate-500">Total: <strong>${fabInv.reduce((s, f) => s + Number(f.rolls || 0), 0)} roll</strong>${fabTotalNom > 0 ? ` · <strong>${formatRp(fabTotalNom)}</strong>` : ''}</span>
         </div>
-        <div class="flex flex-wrap gap-2">
-          ${fabInv.length ? fabInv.map(f => `<span class="rounded-lg border ${Number(f.rolls) > 0 ? 'border-slate-200 bg-slate-50 text-slate-800' : 'border-rose-200 bg-rose-50 text-rose-700'} px-2.5 py-1 text-[11px] font-medium">${f.material} · ${f.color}: <strong>${f.rolls} roll</strong></span>`).join('') : '<span class="text-[11px] text-slate-400">Belum ada stok kain. Catat di aplikasi Keuangan → Pembelian Kain.</span>'}
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          ${fabInv.length ? fabInv.map(f => {
+            const val = Number(f.rolls || 0) * Number(f.costPerRoll || 0);
+            return `
+            <div class="flex items-center justify-between gap-2 rounded-xl border ${Number(f.rolls) > 0 ? 'border-slate-200 bg-slate-50 text-slate-800' : 'border-rose-200 bg-rose-50 text-rose-700'} px-3 py-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-bold truncate">${f.material} · ${f.color}</div>
+                <div class="text-[11px] opacity-80"><strong>${Number(f.rolls || 0)} roll</strong>${Number(f.costPerRoll || 0) > 0 ? ` · ${formatRp(f.costPerRoll)}/roll · <strong>${formatRp(val)}</strong>` : ' · harga/roll belum diisi'}</div>
+              </div>
+              <button type="button" data-fe="${f.id}" class="fe-btn shrink-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-800">Balance</button>
+            </div>`;
+          }).join('') : '<span class="text-[11px] text-slate-400">Belum ada stok kain. Catat di aplikasi Keuangan → Pembelian Kain.</span>'}
         </div>`;
+
+      document.querySelectorAll('.fe-btn').forEach(b => b.addEventListener('click', () => {
+        const f = (state.fabricInventory || []).find(x => x.id === b.dataset.fe); if (!f) return;
+        document.getElementById('feId').value = f.id;
+        document.getElementById('feInfo').textContent = `${f.material} · ${f.color}`;
+        document.getElementById('feRolls').value = Number(f.rolls || 0);
+        setMoneyVal('feCost', Number(f.costPerRoll || 0));
+        document.getElementById('feCode').value = '';
+        document.getElementById('feNote').value = '';
+        openModal('fabricEditModal');
+      }));
+
+      document.getElementById('plainStockStrip').innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 class="text-xs font-bold text-slate-800">Stok Kaos Polos (Siap Jual &amp; Siap Sablon)</h2>
+            <p class="text-[10px] text-slate-500">Hasil potong &amp; jahit disimpan di sini. Anak sablon mengambil dari stok ini saat ada pesanan.</p>
+          </div>
+          <span class="text-[11px] text-slate-500">Total: <strong>${polos} pcs</strong></span>
+        </div>
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          ${plainArr.length ? plainArr.map(p => `
+            <div class="flex items-center justify-between gap-2 rounded-xl border ${Number(p.qty) > 0 ? 'border-slate-200 bg-slate-50' : 'border-rose-200 bg-rose-50'} px-3 py-2 text-xs">
+              <div class="min-w-0">
+                <div class="font-bold text-slate-900 truncate">${p.material} · ${p.color}</div>
+                <div class="text-[11px] text-slate-600">Tersedia: <strong>${Number(p.qty || 0)} pcs</strong>${Number(p.costPerPcs || 0) > 0 ? ` · ${formatRp(p.costPerPcs)}/pcs · <strong>${formatRp(Number(p.qty || 0) * Number(p.costPerPcs || 0))}</strong>` : ``}</div>
+              </div>
+              <div class="flex shrink-0 gap-1">
+                <button type="button" data-pe="${p.id}" class="pe-btn rounded-lg border border-slate-300 bg-white px-2 py-1 text-[10px] font-semibold text-slate-700">Balance</button>
+                <button type="button" data-sell-plain="${p.id}" class="sell-plain-btn rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-[10px] font-semibold text-emerald-800">Jual</button>
+                <button type="button" data-sbl-plain="${p.id}" class="sbl-plain-btn rounded-lg bg-slate-900 px-2 py-1 text-[10px] font-semibold text-white">Sablon</button>
+              </div>
+            </div>`).join('') : '<p class="col-span-full text-[11px] text-slate-400">Belum ada stok kaos polos. Klik <strong>+ Kaos Polos</strong> setelah potong &amp; jahit dari kain roll.</p>'}
+        </div>`;
+
+      document.querySelectorAll('.pe-btn').forEach(b => b.addEventListener('click', () => {
+        const p = (state.plainStock || []).find(x => x.id === b.dataset.pe); if (!p) return;
+        document.getElementById('peId').value = p.id;
+        document.getElementById('peInfo').textContent = `${p.material} · ${p.color}`;
+        document.getElementById('peQty').value = Number(p.qty || 0);
+        setMoneyVal('peCost', Number(p.costPerPcs || 0));
+        document.getElementById('peCode').value = '';
+        document.getElementById('peNote').value = '';
+        openModal('plainEditModal');
+      }));
+      document.querySelectorAll('.sell-plain-btn').forEach(b => b.addEventListener('click', () => {
+        const p = (state.plainStock || []).find(x => x.id === b.dataset.sellPlain); if (!p) return;
+        document.getElementById('spSellId').value = p.id;
+        document.getElementById('spSellInfo').textContent = `${p.material} · ${p.color} (tersedia ${Number(p.qty || 0)} pcs)`;
+        document.getElementById('spSellQty').value = 1;
+        document.getElementById('spSellQty').max = Number(p.qty || 0);
+        document.getElementById('spSellNote').value = '';
+        openModal('sellPlainModal');
+      }));
+      document.querySelectorAll('.sbl-plain-btn').forEach(b => b.addEventListener('click', () => {
+        openSpkModalWithPlain(b.dataset.sblPlain);
+      }));
 
       document.getElementById('batchList').innerHTML = batches.length ? batches.map(b => {
         const idx = STAGES.indexOf(b.stage);
@@ -283,31 +544,115 @@ const STORAGE_KEY = 'saneero_pusat_v1';
     });
 
 
-    document.getElementById('openSpkBtn').addEventListener('click', () => {
-      document.getElementById('spArt').innerHTML = (state.articles || []).map(a => `<option value="${a.id}">${a.name} (${a.color})</option>`).join('');
+    function addPlainStock(material, color, qty, costPerPcs) {
+      if (!Array.isArray(state.plainStock)) state.plainStock = [];
+      const existing = state.plainStock.find(p => String(p.material).toLowerCase() === String(material).toLowerCase() && String(p.color).toLowerCase() === String(color).toLowerCase());
+      if (existing) {
+        const prevQ = Number(existing.qty || 0); const prevC = Number(existing.costPerPcs || 0); const addQ = Number(qty || 0); const addC = Number(costPerPcs || 0);
+        if (addC > 0) existing.costPerPcs = Math.round(((prevQ * prevC) + (addQ * addC)) / Math.max(1, prevQ + addQ));
+        existing.qty = prevQ + addQ;
+        existing.updatedAt = new Date().toISOString().slice(0, 10);
+      } else {
+        state.plainStock.unshift({ id: 'PLN-' + Date.now() + Math.random().toString(36).slice(2, 4), material, color, qty: Number(qty || 0), costPerPcs: Math.round(Number(costPerPcs || 0)), updatedAt: new Date().toISOString().slice(0, 10) });
+      }
+    }
+
+    document.getElementById('openPlainProdBtn').addEventListener('click', () => {
       const fabInv = state.fabricInventory || [];
-      document.getElementById('spFabric').innerHTML = fabInv.length
+      document.getElementById('ppFabric').innerHTML = fabInv.length
         ? fabInv.map(f => `<option value="${f.id}">${f.material} · ${f.color} (sisa ${f.rolls} roll)</option>`).join('')
         : '<option value="">Belum ada stok kain</option>';
-      const d = new Date(); d.setDate(d.getDate() + 10); document.getElementById('spEta').value = d.toISOString().slice(0, 10);
-      openModal('spkModal');
+      document.getElementById('ppNote').value = '';
+      openModal('plainProdModal');
     });
+
+    document.getElementById('plainProdForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const fab = (state.fabricInventory || []).find(f => f.id === document.getElementById('ppFabric').value);
+      const rolls = Number(document.getElementById('ppRolls').value || 0);
+      const qty = Number(document.getElementById('ppQty').value || 0);
+      if (!fab) { toast('Pilih stok kain yang tersedia dulu.'); return; }
+      if (rolls > Number(fab.rolls || 0)) { toast(`Stok ${fab.material} ${fab.color} hanya sisa ${fab.rolls} roll.`); return; }
+      if (qty <= 0) { toast('Jumlah hasil kaos polos harus lebih dari 0.'); return; }
+      fab.rolls = Math.max(0, Number(fab.rolls || 0) - rolls);
+      state.fabricRolls = (state.fabricInventory || []).reduce((s, f) => s + Number(f.rolls || 0), 0);
+      const estUnit = Number(fab.costPerRoll || 0) > 0 ? Math.round((rolls * Number(fab.costPerRoll || 0)) / Math.max(1, qty)) : 0;
+      addPlainStock(fab.material, fab.color, qty, estUnit);
+      logAudit({
+        action: 'Potong & Jahit (Polos)',
+        code: 'POLOS',
+        articleId: fab.id,
+        articleName: `Kaos Polos ${fab.material} (${fab.color})`,
+        changes: `-${rolls} roll kain → +${qty} pcs Stok Kaos Polos`,
+        note: document.getElementById('ppNote').value.trim()
+      });
+      saveState(); closeModal('plainProdModal'); render(); updateNotifBadge(false);
+      toast(`+${qty} pcs kaos polos (${fab.color}) masuk stok & ${rolls} roll kain terpotong.`);
+    });
+
+    document.getElementById('sellPlainForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const p = (state.plainStock || []).find(x => x.id === document.getElementById('spSellId').value);
+      if (!p) return;
+      const qty = Number(document.getElementById('spSellQty').value || 0);
+      if (qty <= 0 || qty > Number(p.qty || 0)) { toast(`Stok kaos polos hanya sisa ${Number(p.qty || 0)} pcs.`); return; }
+      p.qty = Number(p.qty || 0) - qty;
+      p.updatedAt = new Date().toISOString().slice(0, 10);
+      logAudit({
+        action: 'Jual Kaos Polos',
+        code: 'POLOS-JUAL',
+        articleId: p.id,
+        articleName: `Kaos Polos ${p.material} (${p.color})`,
+        changes: `-${qty} pcs (sisa ${p.qty} pcs)`,
+        note: document.getElementById('spSellNote').value.trim()
+      });
+      saveState(); closeModal('sellPlainModal'); render(); updateNotifBadge(false);
+      toast(`${qty} pcs kaos polos terjual & stok berkurang.`);
+    });
+
+    function openSpkModalWithPlain(plainId) {
+      document.getElementById('spArt').innerHTML = (state.articles || []).map(a => `<option value="${a.id}">${a.name} (${a.color})</option>`).join('');
+      const pln = state.plainStock || [];
+      const sel = document.getElementById('spFabric');
+      sel.innerHTML = pln.length
+        ? pln.map(p => `<option value="${p.id}">${p.material} · ${p.color} (sisa ${Number(p.qty || 0)} pcs)</option>`).join('')
+        : '<option value="">Belum ada stok kaos polos</option>';
+      if (plainId) sel.value = plainId;
+      const d = new Date(); d.setDate(d.getDate() + 5); document.getElementById('spEta').value = d.toISOString().slice(0, 10);
+      document.getElementById('spOrderRef').value = '';
+      openModal('spkModal');
+    }
+
+    document.getElementById('openSpkBtn').addEventListener('click', () => openSpkModalWithPlain(''));
     document.getElementById('spkForm').addEventListener('submit', (e) => {
       e.preventDefault();
       const art = (state.articles || []).find(a => a.id === document.getElementById('spArt').value); if (!art) return;
-      const fab = (state.fabricInventory || []).find(f => f.id === document.getElementById('spFabric').value);
-      const rolls = Number(document.getElementById('spRolls').value || 0);
-      if (!fab) { toast('Pilih stok kain yang tersedia dulu.'); return; }
-      if (rolls > Number(fab.rolls || 0)) { toast(`Stok ${fab.material} ${fab.color} hanya sisa ${fab.rolls} roll.`); return; }
+      const pln = (state.plainStock || []).find(p => p.id === document.getElementById('spFabric').value);
       const qty = Number(document.getElementById('spQty').value || 0);
-      const cost = 0;
-      const id = 'SPK-' + String((state.batches || []).length + 1).padStart(2, '0');
-      fab.rolls = Math.max(0, Number(fab.rolls || 0) - rolls);
-      state.fabricRolls = (state.fabricInventory || []).reduce((s, f) => s + Number(f.rolls || 0), 0);
+      if (!pln) { toast('Belum ada stok kaos polos. Tambah lewat tombol + Kaos Polos dulu.'); return; }
+      if (qty <= 0 || qty > Number(pln.qty || 0)) { toast(`Stok kaos polos ${pln.color} hanya sisa ${Number(pln.qty || 0)} pcs.`); return; }
+      const id = 'SBL-' + String((state.batches || []).length + 1).padStart(2, '0');
+      pln.qty = Number(pln.qty || 0) - qty;
+      pln.updatedAt = new Date().toISOString().slice(0, 10);
+      const orderRef = document.getElementById('spOrderRef').value.trim();
       if (!Array.isArray(state.batches)) state.batches = [];
-      state.batches.unshift({ id, articleId: art.id, articleName: `${art.name} (${art.color})`, fabricLabel: `${fab.material} · ${fab.color}`, stage: 'Kain/Potong', targetQty: qty, activeQty: qty, rejectQty: 0, rollsUsed: rolls, cost, etaDate: document.getElementById('spEta').value, stockedIn: false });
-      if (cost > 0) { if (!Array.isArray(state.cashflow)) state.cashflow = []; state.cashflow.unshift({ id: 'CF-' + Date.now(), date: new Date().toISOString().slice(0, 10), type: 'out', category: 'Kain & Bahan', note: `Biaya awal ${id} (${art.name})`, method: 'Transfer', amount: cost }); }
-      saveState(); closeModal('spkModal'); render(); toast(`${id} dibuat, ${rolls} roll kain terpotong.`);
+      state.batches.unshift({
+        id, articleId: art.id,
+        articleName: `${art.name} (${art.color})` + (orderRef ? ` · ${orderRef}` : ''),
+        fabricLabel: `Dari Stok Polos: ${pln.material} · ${pln.color}`,
+        stage: 'Proses Sablon', targetQty: qty, activeQty: qty, rejectQty: 0,
+        rollsUsed: 0, plainTaken: qty, etaDate: document.getElementById('spEta').value, stockedIn: false
+      });
+      logAudit({
+        action: 'Ambil Polos → Sablon',
+        code: 'SBL',
+        articleId: art.id,
+        articleName: `${art.name} (${art.color})`,
+        changes: `Ambil ${qty} pcs polos ${pln.color} (sisa polos ${pln.qty} pcs)`,
+        note: orderRef
+      });
+      saveState(); closeModal('spkModal'); render(); updateNotifBadge(false);
+      toast(`${id} mulai Proses Sablon, ${qty} pcs kaos polos terambil.`);
     });
 
     render();
@@ -338,11 +683,11 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       if (!el) return;
       el.textContent = label || (status === 'live' ? 'Live' : status === 'syncing' ? 'Menyimpan...' : 'Offline');
       if (status === 'live') {
-        el.className = 'shrink-0 rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800';
+        el.className = 'shrink-0 self-center whitespace-nowrap inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-800';
       } else if (status === 'syncing') {
-        el.className = 'shrink-0 rounded-full bg-sky-100 px-2 py-0.5 text-[10px] font-semibold text-sky-800';
+        el.className = 'shrink-0 self-center whitespace-nowrap inline-flex items-center rounded-full bg-sky-100 px-2.5 py-0.5 text-[10px] font-semibold text-sky-800';
       } else {
-        el.className = 'shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800';
+        el.className = 'shrink-0 self-center whitespace-nowrap inline-flex items-center rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-semibold text-amber-800';
       }
     }
 
@@ -393,6 +738,8 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       if (!Array.isArray(state.fabricInventory)) state.fabricInventory = [];
       if (!Array.isArray(state.workers)) state.workers = [];
       if (!Array.isArray(state.productTypes)) state.productTypes = ['Short Sleeve', 'Longsleeve'];
+      if (!Array.isArray(state.auditTrail)) state.auditTrail = [];
+      if (!Array.isArray(state.plainStock)) state.plainStock = [];
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       _fbApplyingRemote = false;
       if (!isUserEditingForm()) {
@@ -400,6 +747,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         else if (typeof render === 'function') render();
       }
       setSyncBadge('live', 'Terhubung');
+      if (typeof updateNotifBadge === 'function') updateNotifBadge(true);
     }
 
     async function initRealtimeSync() {
@@ -446,6 +794,317 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         } catch (e) {}
       }, 12000);
     }
+
+
+
+
+    function formatRpP(n) { return 'Rp' + Number(n || 0).toLocaleString('id-ID'); }
+
+    function checkBalanceCode(entered) {
+      const req = String((state.config && state.config.balanceCode) || '').trim().toUpperCase();
+      const val = String(entered || '').trim().toUpperCase();
+      if (!val) { toast('Kode perubahan stok wajib diisi.'); return false; }
+      if (req && val !== req) { toast('Kode balancing stok tidak cocok!'); return false; }
+      return true;
+    }
+
+    function logAudit(entry) {
+      if (!Array.isArray(state.auditTrail)) state.auditTrail = [];
+      const now = new Date();
+      state.auditTrail.unshift({
+        id: 'AUD-' + Date.now() + Math.random().toString(36).slice(2, 5),
+        ts: Date.now(),
+        date: now.toISOString().slice(0, 10),
+        time: now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+        app: 'Produksi',
+        action: entry.action || 'Edit Stok',
+        code: entry.code || '-',
+        articleId: entry.articleId || '-',
+        articleName: entry.articleName || '-',
+        changes: entry.changes || '-',
+        note: entry.note || ''
+      });
+      if (state.auditTrail.length > 250) state.auditTrail = state.auditTrail.slice(0, 250);
+    }
+
+    function updateNotifBadge(isRemote) {
+      const list = Array.isArray(state.auditTrail) ? state.auditTrail : [];
+      const seenTs = Number(localStorage.getItem(AUDIT_SEEN_KEY) || 0);
+      const unread = list.filter(x => Number(x.ts || 0) > seenTs).length;
+      const badge = document.getElementById('notifBadge');
+      if (badge) {
+        badge.textContent = unread > 99 ? '99+' : String(unread);
+        badge.classList.toggle('hidden', unread <= 0);
+      }
+      if (isRemote && list.length && Number(list[0].ts || 0) > _lastAuditTopTs) {
+        if (_lastAuditTopTs > 0) {
+          toast(`Notif [${list[0].app}] ${list[0].articleName}: ${list[0].changes} (Kode: ${list[0].code})`);
+        }
+        _lastAuditTopTs = Number(list[0].ts || 0);
+      } else if (list.length && !_lastAuditTopTs) {
+        _lastAuditTopTs = Number(list[0].ts || 0);
+      }
+    }
+
+    function renderNotifList() {
+      const wrap = document.getElementById('notifList');
+      if (!wrap) return;
+      const list = Array.isArray(state.auditTrail) ? state.auditTrail : [];
+      if (!list.length) {
+        wrap.innerHTML = '<p class="py-8 text-center text-xs text-slate-400">Belum ada notifikasi perubahan stok atau artikel.</p>';
+        return;
+      }
+      wrap.innerHTML = list.slice(0, 50).map(it => {
+        const badgeCls = it.app === 'Produksi' ? 'bg-amber-100 text-amber-800' : 'bg-sky-100 text-sky-800';
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-2.5 text-xs space-y-1">
+            <div class="flex flex-wrap items-center justify-between gap-1">
+              <div class="flex items-center gap-1.5">
+                <span class="rounded px-1.5 py-0.5 text-[10px] font-bold ${badgeCls}">${it.app}</span>
+                <span class="font-semibold text-slate-800">${it.action}</span>
+              </div>
+              <span class="text-[10px] text-slate-400">${it.date} ${it.time || ''}</span>
+            </div>
+            <div class="font-medium text-slate-900">${it.articleId} · ${it.articleName}</div>
+            <div class="text-[11px] text-slate-700">${it.changes}</div>
+            <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
+              <span class="rounded bg-slate-900 px-1.5 py-0.5 font-semibold text-white">Kode: ${it.code}</span>
+              ${it.note ? `<span class="text-slate-500">· ${it.note}</span>` : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function renderProdCatalog() {
+      const wrap = document.getElementById('prodCatalogList');
+      if (!wrap) return;
+      const arts = Array.isArray(state.articles) ? state.articles : [];
+      const q = prodCatQuery.trim().toLowerCase();
+      const filtered = arts.filter(a => !q || [a.id, a.name, a.color, a.type].some(x => String(x || '').toLowerCase().includes(q)));
+      if (!filtered.length) {
+        wrap.innerHTML = '<p class="col-span-full py-6 text-center text-xs text-slate-400">Artikel tidak ditemukan.</p>';
+        return;
+      }
+      wrap.innerHTML = filtered.map(a => {
+        const st = a.stock || {};
+        const tot = ['S','M','L','XL','XXL'].reduce((s, sz) => s + Number(st[sz] || 0), 0);
+        return `
+          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <p class="truncate font-bold text-slate-900">${a.name} · ${a.color}</p>
+                <p class="text-[10px] text-slate-500">${a.id} · ${a.type || 'Short Sleeve'}</p>
+              </div>
+              <span class="shrink-0 rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-semibold text-white">${tot} pcs</span>
+            </div>
+            <div class="grid grid-cols-5 gap-1 text-center text-[10px]">
+              ${['S','M','L','XL','XXL'].map(sz => `<div class="rounded border border-slate-200 bg-white py-1"><div class="text-slate-400">${sz}</div><div class="font-bold text-slate-900">${Number(st[sz] || 0)}</div></div>`).join('')}
+            </div>
+            <div class="flex items-center justify-between text-[10px] text-slate-600">
+              <span>Grosir: <strong>${formatRpP(a.wholesalePrice)}</strong></span>
+              <span>Ecer: <strong>${formatRpP(a.retailRef)}</strong></span>
+            </div>
+            <div class="flex gap-1.5 pt-1">
+              <button type="button" data-se="${a.id}" class="se-btn flex-1 rounded-lg bg-slate-900 py-1.5 text-[11px] font-semibold text-white">Edit Stok</button>
+              <button type="button" data-ae="${a.id}" class="ae-btn flex-1 rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-semibold text-slate-700">Edit Artikel</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      wrap.querySelectorAll('.se-btn').forEach(b => b.addEventListener('click', () => {
+        const a = state.articles.find(x => x.id === b.dataset.se); if (!a) return;
+        document.getElementById('seArtId').value = a.id;
+        document.getElementById('seInfo').textContent = `${a.id} · ${a.name} (${a.color})`;
+        ['S','M','L','XL','XXL'].forEach(sz => { document.getElementById('se' + sz).value = Number(a.stock?.[sz] || 0); });
+        document.getElementById('seCode').value = '';
+        document.getElementById('seNote').value = '';
+        openModal('stockEditModal');
+      }));
+
+      wrap.querySelectorAll('.ae-btn').forEach(b => b.addEventListener('click', () => {
+        const a = state.articles.find(x => x.id === b.dataset.ae); if (!a) return;
+        const types = Array.isArray(state.productTypes) && state.productTypes.length ? state.productTypes : ['Short Sleeve', 'Longsleeve'];
+        const sel = document.getElementById('aeType');
+        sel.innerHTML = types.map(t => `<option value="${t}">${t}</option>`).join('');
+        if (a.type && !types.includes(a.type)) sel.innerHTML += `<option value="${a.type}">${a.type}</option>`;
+        document.getElementById('aeOrigId').value = a.id;
+        document.getElementById('aeSku').value = a.id;
+        sel.value = a.type || types[0];
+        document.getElementById('aeName').value = a.name || '';
+        document.getElementById('aeColor').value = a.color || '';
+        setMoneyVal('aeHpp', a.hpp || 0);
+        setMoneyVal('aePrice', a.wholesalePrice || 0);
+        setMoneyVal('aeRetail', a.retailRef || 0);
+        ['S','M','L','XL','XXL'].forEach(sz => { document.getElementById('ae' + sz).value = Number(a.stock?.[sz] || 0); });
+        document.getElementById('aeCode').value = '';
+        document.getElementById('aeNote').value = '';
+        openModal('artEditModal');
+      }));
+    }
+
+    document.getElementById('catSearch').addEventListener('input', (e) => {
+      prodCatQuery = e.target.value;
+      renderProdCatalog();
+    });
+
+    document.getElementById('stockEditForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('seArtId').value;
+      const code = document.getElementById('seCode').value.trim().toUpperCase();
+      const note = document.getElementById('seNote').value.trim();
+      if (!checkBalanceCode(code)) return;
+      const art = state.articles.find(x => x.id === id); if (!art) return;
+      if (!art.stock) art.stock = {};
+      const diffs = [];
+      ['S','M','L','XL','XXL'].forEach(sz => {
+        const o = Number(art.stock[sz] || 0);
+        const n = Math.max(0, Number(document.getElementById('se' + sz).value || 0));
+        if (o !== n) { art.stock[sz] = n; diffs.push(`${sz}: ${o}→${n} (${n > o ? '+' + (n - o) : (n - o)})`); }
+      });
+      if (!diffs.length) { toast('Tidak ada perubahan jumlah stok.'); closeModal('stockEditModal'); return; }
+      art.lastRestockDate = new Date().toISOString().slice(0, 10);
+      logAudit({
+        action: 'Edit Stok',
+        code,
+        articleId: art.id,
+        articleName: `${art.name} (${art.color})`,
+        changes: diffs.join(', '),
+        note
+      });
+      saveState(); closeModal('stockEditModal'); render(); updateNotifBadge(false);
+      toast(`Stok ${art.name} diperbarui (${code}) & masuk audit trail.`);
+    });
+
+    document.getElementById('artEditForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const origId = document.getElementById('aeOrigId').value;
+      const i = state.articles.findIndex(x => x.id === origId); if (i < 0) return;
+      const prev = state.articles[i];
+      const newStock = {
+        S: Math.max(0, Number(document.getElementById('aeS').value || 0)),
+        M: Math.max(0, Number(document.getElementById('aeM').value || 0)),
+        L: Math.max(0, Number(document.getElementById('aeL').value || 0)),
+        XL: Math.max(0, Number(document.getElementById('aeXL').value || 0)),
+        XXL: Math.max(0, Number(document.getElementById('aeXXL').value || 0))
+      };
+      const stockDiffs = [];
+      ['S','M','L','XL','XXL'].forEach(sz => {
+        const o = Number(prev.stock?.[sz] || 0);
+        const n = newStock[sz];
+        if (o !== n) stockDiffs.push(`${sz}: ${o}→${n} (${n > o ? '+' + (n - o) : (n - o)})`);
+      });
+      const code = document.getElementById('aeCode').value.trim().toUpperCase();
+      const note = document.getElementById('aeNote').value.trim();
+      if (stockDiffs.length > 0 && !checkBalanceCode(code)) {
+        document.getElementById('aeCode').focus();
+        return;
+      }
+      const next = {
+        ...prev,
+        id: document.getElementById('aeSku').value.trim() || prev.id,
+        type: document.getElementById('aeType').value,
+        name: document.getElementById('aeName').value.trim(),
+        color: document.getElementById('aeColor').value.trim(),
+        hpp: parseMoney(document.getElementById('aeHpp').value),
+        wholesalePrice: parseMoney(document.getElementById('aePrice').value),
+        retailRef: parseMoney(document.getElementById('aeRetail').value),
+        stock: newStock
+      };
+      const fieldDiffs = [];
+      if (prev.name !== next.name) fieldDiffs.push(`Nama: ${prev.name}→${next.name}`);
+      if (prev.color !== next.color) fieldDiffs.push(`Warna: ${prev.color}→${next.color}`);
+      if (prev.type !== next.type) fieldDiffs.push(`Tipe: ${prev.type}→${next.type}`);
+      if (Number(prev.hpp || 0) !== Number(next.hpp || 0)) fieldDiffs.push(`HPP: ${formatRpP(prev.hpp)}→${formatRpP(next.hpp)}`);
+      if (Number(prev.wholesalePrice || 0) !== Number(next.wholesalePrice || 0)) fieldDiffs.push(`Grosir: ${formatRpP(prev.wholesalePrice)}→${formatRpP(next.wholesalePrice)}`);
+      if (Number(prev.retailRef || 0) !== Number(next.retailRef || 0)) fieldDiffs.push(`Ecer: ${formatRpP(prev.retailRef)}→${formatRpP(next.retailRef)}`);
+      if (stockDiffs.length) next.lastRestockDate = new Date().toISOString().slice(0, 10);
+      state.articles[i] = next;
+      if (stockDiffs.length || fieldDiffs.length) {
+        logAudit({
+          action: stockDiffs.length ? 'Edit Stok & Artikel' : 'Edit Artikel',
+          code: code || '-',
+          articleId: next.id,
+          articleName: `${next.name} (${next.color})`,
+          changes: [...stockDiffs, ...fieldDiffs].join(' · '),
+          note
+        });
+      }
+      saveState(); closeModal('artEditModal'); render(); updateNotifBadge(false);
+      toast('Artikel diperbarui & tercatat di audit trail.');
+    });
+
+    document.getElementById('notifBtn').addEventListener('click', () => {
+      renderNotifList();
+      openModal('notifModal');
+    });
+    document.getElementById('markReadBtn').addEventListener('click', () => {
+      const list = Array.isArray(state.auditTrail) ? state.auditTrail : [];
+      const top = list.length ? Number(list[0].ts || Date.now()) : Date.now();
+      localStorage.setItem(AUDIT_SEEN_KEY, String(top));
+      updateNotifBadge(false);
+      toast('Semua notifikasi ditandai sudah dibaca.');
+    });
+
+
+    document.getElementById('fabricEditForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('feId').value;
+      const code = document.getElementById('feCode').value.trim().toUpperCase();
+      const note = document.getElementById('feNote').value.trim();
+      if (!checkBalanceCode(code)) return;
+      const f = (state.fabricInventory || []).find(x => x.id === id); if (!f) return;
+      const oldRolls = Number(f.rolls || 0);
+      const newRolls = Math.max(0, Number(document.getElementById('feRolls').value || 0));
+      const oldCost = Number(f.costPerRoll || 0);
+      const newCost = parseMoney(document.getElementById('feCost').value);
+      const diffs = [];
+      if (oldRolls !== newRolls) diffs.push(`${oldRolls}→${newRolls} roll`);
+      if (oldCost !== newCost) diffs.push(`Harga/roll: ${formatRp(oldCost)}→${formatRp(newCost)}`);
+      if (!diffs.length) { toast('Tidak ada perubahan stok kain.'); closeModal('fabricEditModal'); return; }
+      f.rolls = newRolls;
+      f.costPerRoll = newCost;
+      state.fabricRolls = (state.fabricInventory || []).reduce((s, x) => s + Number(x.rolls || 0), 0);
+      logAudit({
+        action: 'Balance Stok Kain',
+        code,
+        articleId: f.id,
+        articleName: `Kain ${f.material} (${f.color})`,
+        changes: diffs.join(' · '),
+        note
+      });
+      saveState(); closeModal('fabricEditModal'); render(); updateNotifBadge(false);
+      toast(`Stok kain ${f.color} dibalance (${code}) & tercatat.`);
+    });
+
+    document.getElementById('plainEditForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const id = document.getElementById('peId').value;
+      const code = document.getElementById('peCode').value.trim().toUpperCase();
+      const note = document.getElementById('peNote').value.trim();
+      if (!checkBalanceCode(code)) return;
+      const p = (state.plainStock || []).find(x => x.id === id); if (!p) return;
+      const oldQ = Number(p.qty || 0);
+      const newQ = Math.max(0, Number(document.getElementById('peQty').value || 0));
+      const oldC = Number(p.costPerPcs || 0);
+      const newC = parseMoney(document.getElementById('peCost').value);
+      const diffs = [];
+      if (oldQ !== newQ) diffs.push(`${oldQ}→${newQ} pcs`);
+      if (oldC !== newC) diffs.push(`HPP/pcs: ${formatRp(oldC)}→${formatRp(newC)}`);
+      if (!diffs.length) { toast('Tidak ada perubahan stok kaos polos.'); closeModal('plainEditModal'); return; }
+      p.qty = newQ;
+      p.costPerPcs = newC;
+      p.updatedAt = new Date().toISOString().slice(0, 10);
+      logAudit({
+        action: 'Balance Stok Polos',
+        code,
+        articleId: p.id,
+        articleName: `Kaos Polos ${p.material} (${p.color})`,
+        changes: diffs.join(' · '),
+        note
+      });
+      saveState(); closeModal('plainEditModal'); render(); updateNotifBadge(false);
+      toast(`Stok kaos polos ${p.color} dibalance (${code}) & tercatat.`);
+    });
 
     initRealtimeSync();
   </script>
