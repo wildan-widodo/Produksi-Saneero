@@ -344,7 +344,7 @@
         <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
           <label class="block text-[11px] font-semibold text-amber-900">Kode Perubahan Stok *</label>
           <input id="seCode" type="text" required placeholder="Contoh: PRD-01 / OPN-02" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs uppercase" />
-          <input id="seNote" type="text" placeholder="Catatan / alasan (opsional)" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs" />
+          <input id="seNote" type="text" placeholder="Misal: Selisih hitung stok fisik artikel" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs" />
         </div>
         <button type="submit" class="btn-tap w-full rounded-lg bg-slate-900 py-2 font-semibold text-white">Simpan Stok &amp; Catat Audit</button>
       </form>
@@ -368,11 +368,6 @@
           <div><label class="mb-1 block font-medium">Nama Artikel</label><input id="aeName" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
           <div><label class="mb-1 block font-medium">Warna</label><input id="aeColor" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
         </div>
-        <div class="grid grid-cols-3 gap-2">
-          <div><label class="mb-1 block font-medium">HPP</label><input id="aeHpp" type="text" inputmode="numeric" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" placeholder="0" /></div>
-          <div><label class="mb-1 block font-medium">Harga Grosir</label><input id="aePrice" type="text" inputmode="numeric" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" placeholder="0" /></div>
-          <div><label class="mb-1 block font-medium">Ref. Ecer</label><input id="aeRetail" type="text" inputmode="numeric" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" placeholder="0" /></div>
-        </div>
         <div class="grid grid-cols-5 gap-1.5 text-center">
           <label class="text-[10px]">S<input id="aeS" type="number" min="0" value="0" class="mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs" /></label>
           <label class="text-[10px]">M<input id="aeM" type="number" min="0" value="0" class="mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs" /></label>
@@ -383,7 +378,7 @@
         <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
           <label class="block text-[11px] font-semibold text-amber-900">Kode Perubahan Stok (Wajib jika stok diubah)</label>
           <input id="aeCode" type="text" placeholder="Contoh: PRD-01 / ADM-WLD" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs uppercase" />
-          <input id="aeNote" type="text" placeholder="Catatan / alasan (opsional)" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs" />
+          <input id="aeNote" type="text" placeholder="Misal: Koreksi nama, warna, atau stok fisik" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs" />
         </div>
         <button type="submit" class="btn-tap w-full rounded-lg bg-slate-900 py-2 font-semibold text-white">Simpan Perubahan</button>
       </form>
@@ -414,27 +409,21 @@
       <form id="fabricEditForm" class="space-y-3 text-xs">
         <input type="hidden" id="feId" />
         <p id="feInfo" class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 font-semibold text-slate-800"></p>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="mb-1 block font-medium">Jumlah Roll (Fisik)</label>
-            <input id="feRolls" type="number" min="0" step="0.5" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2 font-semibold" />
-          </div>
-          <div>
-            <label class="mb-1 block font-medium">Harga / Roll (Rp)</label>
-            <input id="feCost" type="text" inputmode="numeric" placeholder="0" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" />
-          </div>
+        <div>
+          <label class="mb-1 block font-medium">Jumlah Roll (Fisik)</label>
+          <input id="feRolls" type="number" min="0" step="0.5" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2 font-semibold" />
         </div>
         <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
           <label class="block text-[11px] font-semibold text-amber-900">Kode Balancing Stok *</label>
           <input id="feCode" type="text" required placeholder="Contoh: OPN-KAIN / PRD-01" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs uppercase" />
-          <input id="feNote" type="text" placeholder="Catatan / alasan (opsional)" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs" />
+          <input id="feNote" type="text" placeholder="Misal: Selisih hitung fisik kain roll" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs" />
         </div>
         <button type="submit" class="btn-tap w-full rounded-lg bg-slate-900 py-2 font-semibold text-white">Simpan &amp; Catat Audit</button>
       </form>
     </div>
   </div>
 
-  <!-- MODAL: Edit Stok & HPP Kaos Polos -->
+  <!-- MODAL: Balance Stok Kaos Polos -->
   <div id="plainEditModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
     <div class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl space-y-3">
       <div class="flex items-center justify-between">
@@ -444,20 +433,14 @@
       <form id="plainEditForm" class="space-y-3 text-xs">
         <input type="hidden" id="peId" />
         <p id="peInfo" class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 font-semibold text-slate-800"></p>
-        <div class="grid grid-cols-2 gap-2">
-          <div>
-            <label class="mb-1 block font-medium">Jumlah Polos (pcs)</label>
-            <input id="peQty" type="number" min="0" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2 font-semibold" />
-          </div>
-          <div>
-            <label class="mb-1 block font-medium">HPP / Pcs (Rp)</label>
-            <input id="peCost" type="text" inputmode="numeric" placeholder="0" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 money-input" />
-          </div>
+        <div>
+          <label class="mb-1 block font-medium">Jumlah Polos (pcs)</label>
+          <input id="peQty" type="number" min="0" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2 font-semibold" />
         </div>
         <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
           <label class="block text-[11px] font-semibold text-amber-900">Kode Balancing Stok *</label>
           <input id="peCode" type="text" required placeholder="Contoh: OPN-POLOS / PRD-01" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs uppercase" />
-          <input id="peNote" type="text" placeholder="Catatan / alasan (opsional)" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs" />
+          <input id="peNote" type="text" placeholder="Misal: Selisih opname kaos polos" class="w-full rounded-lg border border-amber-200 bg-white px-2.5 py-1.5 text-xs" />
         </div>
         <button type="submit" class="btn-tap w-full rounded-lg bg-slate-900 py-2 font-semibold text-white">Simpan &amp; Catat Audit</button>
       </form>
@@ -558,24 +541,20 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3 col-span-2 sm:col-span-1"><p class="text-[11px] text-rose-700">Kaos Reject</p><p class="text-lg font-bold text-rose-700">${totRej} pcs</p></div>`;
 
       const fabInv = state.fabricInventory || [];
-      const fabTotalNom = fabInv.reduce((s, f) => s + Number(f.rolls || 0) * Number(f.costPerRoll || 0), 0);
       document.getElementById('fabricInvStrip').innerHTML = `
         <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <h2 class="text-xs font-bold text-slate-800">Stok Kain Tersedia (dari Keuangan → Pembelian Kain)</h2>
-          <span class="text-[11px] text-slate-500">Total: <strong>${fabInv.reduce((s, f) => s + Number(f.rolls || 0), 0)} roll</strong>${fabTotalNom > 0 ? ` · <strong>${formatRp(fabTotalNom)}</strong>` : ''}</span>
+          <h2 class="text-xs font-bold text-slate-800">Stok Kain Tersedia</h2>
+          <span class="text-[11px] text-slate-500">Total: <strong>${fabInv.reduce((s, f) => s + Number(f.rolls || 0), 0)} roll</strong></span>
         </div>
         <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-          ${fabInv.length ? fabInv.map(f => {
-            const val = Number(f.rolls || 0) * Number(f.costPerRoll || 0);
-            return `
+          ${fabInv.length ? fabInv.map(f => `
             <div class="flex items-center justify-between gap-2 rounded-xl border ${Number(f.rolls) > 0 ? 'border-slate-200 bg-slate-50 text-slate-800' : 'border-rose-200 bg-rose-50 text-rose-700'} px-3 py-2 text-xs">
               <div class="min-w-0">
                 <div class="font-bold truncate">${f.material} · ${f.color}</div>
-                <div class="text-[11px] opacity-80"><strong>${Number(f.rolls || 0)} roll</strong>${Number(f.costPerRoll || 0) > 0 ? ` · ${formatRp(f.costPerRoll)}/roll · <strong>${formatRp(val)}</strong>` : ' · harga/roll belum diisi'}</div>
+                <div class="text-[11px] opacity-80"><strong>${Number(f.rolls || 0)} roll</strong></div>
               </div>
               <button type="button" data-fe="${f.id}" class="fe-btn shrink-0 rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-[10px] font-semibold text-slate-800">Balance</button>
-            </div>`;
-          }).join('') : '<span class="text-[11px] text-slate-400">Belum ada stok kain. Catat di aplikasi Keuangan → Pembelian Kain.</span>'}
+            </div>`).join('') : '<span class="text-[11px] text-slate-400">Belum ada stok kain. Catat di aplikasi Keuangan → Pembelian Kain.</span>'}
         </div>`;
 
       document.querySelectorAll('.fe-btn').forEach(b => b.addEventListener('click', () => {
@@ -583,7 +562,6 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         document.getElementById('feId').value = f.id;
         document.getElementById('feInfo').textContent = `${f.material} · ${f.color}`;
         document.getElementById('feRolls').value = Number(f.rolls || 0);
-        setMoneyVal('feCost', Number(f.costPerRoll || 0));
         document.getElementById('feCode').value = '';
         document.getElementById('feNote').value = '';
         openModal('fabricEditModal');
@@ -602,7 +580,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
             <div class="flex items-center justify-between gap-2 rounded-xl border ${Number(p.qty) > 0 ? 'border-slate-200 bg-slate-50' : 'border-rose-200 bg-rose-50'} px-3 py-2 text-xs">
               <div class="min-w-0">
                 <div class="font-bold text-slate-900 truncate">${p.material} · ${p.color}</div>
-                <div class="text-[11px] text-slate-600">Tersedia: <strong>${Number(p.qty || 0)} pcs</strong>${Number(p.costPerPcs || 0) > 0 ? ` · ${formatRp(p.costPerPcs)}/pcs · <strong>${formatRp(Number(p.qty || 0) * Number(p.costPerPcs || 0))}</strong>` : ``}</div>
+                <div class="text-[11px] text-slate-600">Tersedia: <strong>${Number(p.qty || 0)} pcs</strong></div>
               </div>
               <div class="flex shrink-0 gap-1">
                 <button type="button" data-pe="${p.id}" class="pe-btn rounded-lg border border-slate-300 bg-white px-2 py-1 text-[10px] font-semibold text-slate-700">Balance</button>
@@ -617,7 +595,6 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         document.getElementById('peId').value = p.id;
         document.getElementById('peInfo').textContent = `${p.material} · ${p.color}`;
         document.getElementById('peQty').value = Number(p.qty || 0);
-        setMoneyVal('peCost', Number(p.costPerPcs || 0));
         document.getElementById('peCode').value = '';
         document.getElementById('peNote').value = '';
         openModal('plainEditModal');
@@ -1013,7 +990,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
     function renderNotifList() {
       const wrap = document.getElementById('notifList');
       if (!wrap) return;
-      const list = Array.isArray(state.auditTrail) ? state.auditTrail : [];
+      const list = (Array.isArray(state.auditTrail) ? state.auditTrail : []).filter(it => it.app !== 'Keuangan');
       if (!list.length) {
         wrap.innerHTML = '<p class="py-8 text-center text-xs text-slate-400">Belum ada notifikasi perubahan stok atau artikel.</p>';
         return;
@@ -1030,7 +1007,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
               <span class="text-[10px] text-slate-400">${it.date} ${it.time || ''}</span>
             </div>
             <div class="font-medium text-slate-900">${it.articleId} · ${it.articleName}</div>
-            <div class="text-[11px] text-slate-700">${it.changes}</div>
+            <div class="text-[11px] text-slate-700">${String(it.changes || '').split(/\s*·\s*/).filter(seg => !/(HPP|Grosir|Ecer|Harga|Rp\s?\d)/i.test(seg)).join(' · ') || 'Pembaruan data'}</div>
             <div class="flex flex-wrap items-center gap-1.5 text-[10px]">
               <span class="rounded bg-slate-900 px-1.5 py-0.5 font-semibold text-white">Kode: ${it.code}</span>
               ${it.note ? `<span class="text-slate-500">· ${it.note}</span>` : ''}
@@ -1064,10 +1041,6 @@ const STORAGE_KEY = 'saneero_pusat_v1';
             <div class="grid grid-cols-5 gap-1 text-center text-[10px]">
               ${['S','M','L','XL','XXL'].map(sz => `<div class="rounded border border-slate-200 bg-white py-1"><div class="text-slate-400">${sz}</div><div class="font-bold text-slate-900">${Number(st[sz] || 0)}</div></div>`).join('')}
             </div>
-            <div class="flex items-center justify-between text-[10px] text-slate-600">
-              <span>Grosir: <strong>${formatRpP(a.wholesalePrice)}</strong></span>
-              <span>Ecer: <strong>${formatRpP(a.retailRef)}</strong></span>
-            </div>
             <div class="flex gap-1.5 pt-1">
               <button type="button" data-se="${a.id}" class="se-btn flex-1 rounded-lg bg-slate-900 py-1.5 text-[11px] font-semibold text-white">Edit Stok</button>
               <button type="button" data-ae="${a.id}" class="ae-btn flex-1 rounded-lg border border-slate-200 bg-white py-1.5 text-[11px] font-semibold text-slate-700">Edit Artikel</button>
@@ -1096,9 +1069,6 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         sel.value = a.type || types[0];
         document.getElementById('aeName').value = a.name || '';
         document.getElementById('aeColor').value = a.color || '';
-        setMoneyVal('aeHpp', a.hpp || 0);
-        setMoneyVal('aePrice', a.wholesalePrice || 0);
-        setMoneyVal('aeRetail', a.retailRef || 0);
         ['S','M','L','XL','XXL'].forEach(sz => { document.getElementById('ae' + sz).value = Number(a.stock?.[sz] || 0); });
         document.getElementById('aeCode').value = '';
         document.getElementById('aeNote').value = '';
@@ -1169,18 +1139,12 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         type: document.getElementById('aeType').value,
         name: document.getElementById('aeName').value.trim(),
         color: document.getElementById('aeColor').value.trim(),
-        hpp: parseMoney(document.getElementById('aeHpp').value),
-        wholesalePrice: parseMoney(document.getElementById('aePrice').value),
-        retailRef: parseMoney(document.getElementById('aeRetail').value),
         stock: newStock
       };
       const fieldDiffs = [];
       if (prev.name !== next.name) fieldDiffs.push(`Nama: ${prev.name}→${next.name}`);
       if (prev.color !== next.color) fieldDiffs.push(`Warna: ${prev.color}→${next.color}`);
       if (prev.type !== next.type) fieldDiffs.push(`Tipe: ${prev.type}→${next.type}`);
-      if (Number(prev.hpp || 0) !== Number(next.hpp || 0)) fieldDiffs.push(`HPP: ${formatRpP(prev.hpp)}→${formatRpP(next.hpp)}`);
-      if (Number(prev.wholesalePrice || 0) !== Number(next.wholesalePrice || 0)) fieldDiffs.push(`Grosir: ${formatRpP(prev.wholesalePrice)}→${formatRpP(next.wholesalePrice)}`);
-      if (Number(prev.retailRef || 0) !== Number(next.retailRef || 0)) fieldDiffs.push(`Ecer: ${formatRpP(prev.retailRef)}→${formatRpP(next.retailRef)}`);
       if (stockDiffs.length) next.lastRestockDate = new Date().toISOString().slice(0, 10);
       state.articles[i] = next;
       if (stockDiffs.length || fieldDiffs.length) {
@@ -1219,14 +1183,10 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       const f = (state.fabricInventory || []).find(x => x.id === id); if (!f) return;
       const oldRolls = Number(f.rolls || 0);
       const newRolls = Math.max(0, Number(document.getElementById('feRolls').value || 0));
-      const oldCost = Number(f.costPerRoll || 0);
-      const newCost = parseMoney(document.getElementById('feCost').value);
       const diffs = [];
       if (oldRolls !== newRolls) diffs.push(`${oldRolls}→${newRolls} roll`);
-      if (oldCost !== newCost) diffs.push(`Harga/roll: ${formatRp(oldCost)}→${formatRp(newCost)}`);
       if (!diffs.length) { toast('Tidak ada perubahan stok kain.'); closeModal('fabricEditModal'); return; }
       f.rolls = newRolls;
-      f.costPerRoll = newCost;
       state.fabricRolls = (state.fabricInventory || []).reduce((s, x) => s + Number(x.rolls || 0), 0);
       logAudit({
         action: 'Balance Stok Kain',
@@ -1249,14 +1209,10 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       const p = (state.plainStock || []).find(x => x.id === id); if (!p) return;
       const oldQ = Number(p.qty || 0);
       const newQ = Math.max(0, Number(document.getElementById('peQty').value || 0));
-      const oldC = Number(p.costPerPcs || 0);
-      const newC = parseMoney(document.getElementById('peCost').value);
       const diffs = [];
       if (oldQ !== newQ) diffs.push(`${oldQ}→${newQ} pcs`);
-      if (oldC !== newC) diffs.push(`HPP/pcs: ${formatRp(oldC)}→${formatRp(newC)}`);
       if (!diffs.length) { toast('Tidak ada perubahan stok kaos polos.'); closeModal('plainEditModal'); return; }
       p.qty = newQ;
-      p.costPerPcs = newC;
       p.updatedAt = new Date().toISOString().slice(0, 10);
       logAudit({
         action: 'Balance Stok Polos',
