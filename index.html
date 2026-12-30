@@ -951,7 +951,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         return `
         <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2 text-xs">
           <div class="flex items-center gap-2.5 min-w-0">
-            ${thumb ? `<img src="${thumb}" alt="${r.articleName}" class="h-10 w-10 shrink-0 rounded-lg border border-rose-200 bg-white object-cover" />` : ''}
+            ${thumb ? `<img src="${smartImgUrl(thumb, 200, r.color || '')}" data-raw-url="${thumb}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="handleSmartImgErr(this, 200, '${String(r.color || '').replace(/'/g, '')}')" alt="${r.articleName}" class="h-10 w-10 shrink-0 rounded-lg border border-rose-200 bg-white object-cover" />` : ''}
             <div class="min-w-0">
               <div class="flex flex-wrap items-center gap-1.5">
                 <span class="font-bold text-rose-800">${r.qty} pcs</span> · <span class="font-semibold text-slate-900">${r.articleName}</span>
@@ -1472,7 +1472,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
           <div class="rounded-xl border ${artRejQty > 0 ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200 bg-slate-50/70'} p-3 text-xs space-y-2">
             <div class="relative">
               <button type="button" data-iv="${a.id}" class="iv-btn group relative block aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white">
-                <img src="${imgSrc}" alt="${a.name}" class="h-full w-full object-cover transition group-hover:scale-105" />
+                <img src="${smartImgUrl(a.imageUrl, 600, a.color)}" data-raw-url="${a.imageUrl || ''}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="handleSmartImgErr(this, 600, '${String(a.color || '').replace(/'/g, '')}')" alt="${a.name}" class="h-full w-full object-cover transition group-hover:scale-105" />
                 <span class="absolute bottom-1.5 right-1.5 rounded bg-slate-900/75 px-1.5 py-0.5 text-[9px] font-medium text-white">${a.imageUrl ? 'Lihat Foto' : 'Ilustrasi'}</span>
               </button>
               ${artRejQty > 0 ? `<button type="button" data-rj-det="${a.id}" class="rj-det-btn absolute top-1.5 left-1.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow hover:bg-rose-700">⚠ Reject ${artRejQty} pcs</button>` : ''}
@@ -1503,7 +1503,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         const a = state.articles.find(x => x.id === b.dataset.iv); if (!a) return;
         document.getElementById('ivTitle').textContent = `${a.name} · ${a.color}`;
         document.getElementById('ivSub').textContent = `${a.id} · ${a.type || 'Short Sleeve'}`;
-        document.getElementById('ivImg').src = a.imageUrl || teeSvg(a.color);
+        const _ivImg = document.getElementById('ivImg'); _ivImg.dataset.errStep = '0'; _ivImg.dataset.rawUrl = a.imageUrl || ''; _ivImg.referrerPolicy = 'no-referrer'; _ivImg.onerror = () => handleSmartImgErr(_ivImg, 1200, a.color || ''); _ivImg.src = smartImgUrl(a.imageUrl, 1200, a.color);
         openModal('imgViewModal');
       }));
 
@@ -1792,6 +1792,37 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       });
     })();
 
+
+    function extractDriveId(url) {
+      if (!url) return '';
+      const s = String(url);
+      const m1 = s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);
+      if (m1) return m1[1];
+      const m2 = s.match(/\/d\/([a-zA-Z0-9_-]{10,})/);
+      if (m2) return m2[1];
+      return '';
+    }
+    function smartImgUrl(rawUrl, size, fallbackColor) {
+      if (!rawUrl) return typeof teeSvg === 'function' ? teeSvg(fallbackColor || '') : '';
+      const s = String(rawUrl).trim();
+      if (s.startsWith('data:')) return s;
+      const fid = extractDriveId(s);
+      if (fid) return `https://lh3.googleusercontent.com/d/${fid}=w${size || 600}`;
+      return s;
+    }
+    function handleSmartImgErr(img, size, fallbackColor) {
+      const step = Number(img.dataset.errStep || 0);
+      const rawUrl = img.dataset.rawUrl || img.getAttribute('src') || '';
+      const fid = extractDriveId(rawUrl);
+      if (step === 0 && fid) {
+        img.dataset.errStep = '1';
+        img.src = `https://drive.google.com/thumbnail?id=${fid}&sz=w${size || 600}`;
+        return;
+      }
+      img.onerror = null;
+      if (typeof teeSvg === 'function') img.src = teeSvg(fallbackColor || '');
+    }
+
     function teeSvg(c) {
       const m = { black: '#1e293b', hitam: '#1e293b', white: '#f8fafc', putih: '#f8fafc', navy: '#1e3a8a', cream: '#fef3c7', krem: '#fef3c7', maroon: '#7f1d1d', army: '#365314' };
       const l = String(c || '').toLowerCase();
@@ -1965,7 +1996,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       _ardCurrentArtId = a.id;
       const list = getArticleRejects(a);
       const total = list.reduce((s, r) => s + Number(r.qty || 0), 0);
-      document.getElementById('ardImg').src = a.imageUrl || teeSvg(a.color);
+      const _ardImg = document.getElementById('ardImg'); _ardImg.dataset.errStep = '0'; _ardImg.dataset.rawUrl = a.imageUrl || ''; _ardImg.referrerPolicy = 'no-referrer'; _ardImg.onerror = () => handleSmartImgErr(_ardImg, 200, a.color || ''); _ardImg.src = smartImgUrl(a.imageUrl, 200, a.color);
       document.getElementById('ardTitle').textContent = `${a.name} · ${a.color}`;
       document.getElementById('ardSub').textContent = `${a.id} · ${a.type || 'Short Sleeve'}`;
       document.getElementById('ardTotal').textContent = `${total} pcs`;
