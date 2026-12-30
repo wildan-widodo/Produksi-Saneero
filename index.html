@@ -242,9 +242,18 @@
             <input id="apiColor" type="text" required placeholder="Misal: Hitam" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
           </div>
         </div>
-        <div>
-          <label class="mb-1 block font-medium">Jumlah Kaos Polos (pcs) *</label>
-          <input id="apiQty" type="number" min="1" step="1" value="10" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2 font-semibold" />
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="font-medium">Jumlah per Size (pcs) *</label>
+            <span id="apiTotalBadge" class="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white">Total: 0 pcs</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 text-center">
+            <label class="text-[10px] text-slate-600">S<input id="apiS" type="number" min="0" value="0" class="api-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">M<input id="apiM" type="number" min="0" value="0" class="api-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">L<input id="apiL" type="number" min="0" value="0" class="api-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">XL<input id="apiXL" type="number" min="0" value="0" class="api-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">XXL<input id="apiXXL" type="number" min="0" value="0" class="api-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+          </div>
         </div>
         <div>
           <label class="mb-1 block font-medium">Catatan (Opsional)</label>
@@ -308,6 +317,150 @@
     </div>
   </header>
 
+
+  <!-- MODAL: Input Stok Reject per Size & Alasan -->
+  <div id="prodRejectModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
+      <div class="mb-3 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-rose-800">Input Barang Reject (Per Size)</h3>
+          <p class="text-[10px] text-slate-500">Tiap size bisa punya alasan reject berbeda (misal kena jamur, sablon miring, dll).</p>
+        </div>
+        <button type="button" data-close="prodRejectModal" class="text-xs font-semibold text-slate-500">Tutup</button>
+      </div>
+      <form id="prodRejectForm" class="space-y-3 text-xs">
+        <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <div>
+            <label class="mb-1 block font-medium">Pilih Artikel</label>
+            <select id="prArtId" class="w-full rounded-lg border border-slate-200 px-2.5 py-2"></select>
+            <input id="prManualName" type="text" placeholder="Ketik nama & warna artikel..." class="mt-1.5 hidden w-full rounded-lg border border-rose-200 bg-rose-50/40 px-2.5 py-2 text-xs" />
+          </div>
+          <div>
+            <label class="mb-1 block font-medium">Tahap / Kondisi Reject</label>
+            <select id="prStage" class="w-full rounded-lg border border-slate-200 px-2.5 py-2">
+              <option value="Setelah Packing / Gudang">Setelah Packing / Gudang</option>
+              <option value="Sebelum Packing">Sebelum Packing</option>
+              <option value="Proses Sablon">Proses Sablon</option>
+              <option value="Reject Awal">Reject Awal</option>
+            </select>
+          </div>
+        </div>
+
+        <label class="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50/70 px-3 py-2 cursor-pointer">
+          <input id="prDeductStock" type="checkbox" checked class="mt-0.5 h-3.5 w-3.5 accent-rose-600" />
+          <span class="text-[11px] leading-snug text-amber-900">
+            <strong>Potong stok bagus artikel</strong> sesuai size &amp; jumlah di bawah.<br />
+            <span class="text-amber-700">Matikan centang jika ini hanya catatan reject awal / belum pernah masuk stok bagus.</span>
+          </span>
+        </label>
+
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="font-semibold text-slate-800">Rincian Size &amp; Alasan Reject</label>
+            <button type="button" id="prAddRowBtn" class="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-[10px] font-semibold text-rose-700 hover:bg-rose-100">+ Tambah Size</button>
+          </div>
+          <div id="prRowsWrap" class="space-y-2"></div>
+        </div>
+
+        <button type="submit" class="btn-tap w-full rounded-lg bg-rose-600 py-2.5 text-xs font-semibold text-white hover:bg-rose-700">Simpan Data Reject</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Detail Reject per Artikel (Interactive Badge) -->
+  <div id="artRejectDetailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-xl space-y-3 text-xs">
+      <div class="flex items-start justify-between gap-2">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <img id="ardImg" src="" alt="" class="h-12 w-12 shrink-0 rounded-lg border border-rose-200 bg-slate-50 object-cover" />
+          <div class="min-w-0">
+            <h3 id="ardTitle" class="truncate text-sm font-bold text-slate-900"></h3>
+            <p id="ardSub" class="text-[11px] text-slate-500"></p>
+          </div>
+        </div>
+        <button type="button" data-close="artRejectDetailModal" class="shrink-0 text-xs font-semibold text-slate-500">Tutup</button>
+      </div>
+      <div class="flex items-center justify-between rounded-xl border border-rose-200 bg-rose-50 px-3 py-2">
+        <span class="font-semibold text-rose-800">Total Reject Artikel Ini</span>
+        <span id="ardTotal" class="text-sm font-bold text-rose-700">0 pcs</span>
+      </div>
+      <div id="ardSummaryChips" class="flex flex-wrap gap-1.5"></div>
+      <div id="ardList" class="space-y-2"></div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" data-close="artRejectDetailModal" class="flex-1 rounded-lg border border-slate-200 py-2 font-semibold text-slate-600">Tutup</button>
+        <button type="button" id="ardAddBtn" class="flex-1 rounded-lg bg-rose-600 py-2 font-semibold text-white hover:bg-rose-700">+ Input Reject Lagi</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL: Perbaiki Barang Reject -> Stok Normal -->
+  <div id="repairRejectModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="max-h-[90vh] w-full max-w-sm overflow-y-auto rounded-2xl bg-white p-5 shadow-xl">
+      <div class="mb-3 flex items-center justify-between">
+        <div>
+          <h3 class="text-sm font-bold text-emerald-800">Perbaiki Barang Reject</h3>
+          <p class="text-[10px] text-slate-500">Barang yang selesai diperbaiki otomatis dikurangi dari reject.</p>
+        </div>
+        <button type="button" data-close="repairRejectModal" class="text-xs font-semibold text-slate-500">Tutup</button>
+      </div>
+      <form id="repairRejectForm" class="space-y-3 text-xs">
+        <input type="hidden" id="rpRejectId" />
+        <div id="rpInfo" class="rounded-xl border border-rose-200 bg-rose-50/70 px-3 py-2 text-[11px] text-rose-900"></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="mb-1 block font-medium">Jumlah Diperbaiki (pcs)</label>
+            <input id="rpQty" type="number" min="1" value="1" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2 text-center font-semibold" />
+          </div>
+          <div>
+            <label class="mb-1 block font-medium">Size Masuk Stok</label>
+            <select id="rpSize" class="w-full rounded-lg border border-slate-200 px-2.5 py-2 font-semibold"></select>
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block font-medium">Tindakan Perbaikan</label>
+          <select id="rpAction" class="w-full rounded-lg border border-slate-200 px-2.5 py-2">
+            <option value="Dicuci / Hilangkan Jamur">Dicuci / Hilangkan Jamur</option>
+            <option value="Dijahit ulang / Repair jahitan">Dijahit ulang / Repair jahitan</option>
+            <option value="Dibersihkan / Spot clean">Dibersihkan / Spot clean</option>
+            <option value="Setrika / Steam ulang">Setrika / Steam ulang</option>
+            <option value="Sablon ulang / Touch-up">Sablon ulang / Touch-up</option>
+            <option value="Ganti kancing / aksesoris">Ganti kancing / aksesoris</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div>
+          <label class="mb-1 block font-medium">Rincian Perbaikan</label>
+          <textarea id="rpNote" rows="2" placeholder="Misal: dicuci dengan anti-jamur, disikat halus, dan dijemur ulang" class="w-full rounded-lg border border-slate-200 px-2.5 py-2"></textarea>
+        </div>
+        <label class="flex items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2 cursor-pointer">
+          <input id="rpReturnStock" type="checkbox" checked class="mt-0.5 h-3.5 w-3.5 accent-emerald-600" />
+          <span class="text-[11px] leading-snug text-emerald-900">
+            <strong>Masukkan ke stok bagus artikel</strong> setelah selesai diperbaiki.
+            <span id="rpStockHint" class="block text-emerald-700">Stok reject berkurang &amp; stok produk normal bertambah otomatis.</span>
+          </span>
+        </label>
+        <button type="submit" class="btn-tap w-full rounded-lg bg-emerald-600 py-2.5 text-xs font-semibold text-white hover:bg-emerald-700">Selesai Diperbaiki &amp; Simpan</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Konfirmasi Hapus Reject -->
+  <div id="delProdRejectModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
+    <div class="w-full max-w-xs rounded-2xl bg-white p-5 shadow-xl space-y-3 text-xs">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-bold text-rose-700">Hapus Catatan Reject</h3>
+        <button type="button" data-close="delProdRejectModal" class="text-xs font-semibold text-slate-500">Tutup</button>
+      </div>
+      <input type="hidden" id="delProdRejectTarget" />
+      <p id="delProdRejectText" class="text-slate-600"></p>
+      <div class="flex gap-2 pt-1">
+        <button type="button" data-close="delProdRejectModal" class="flex-1 rounded-lg border border-slate-200 py-2 font-semibold text-slate-600">Batal</button>
+        <button type="button" id="delProdRejectConfirmBtn" class="flex-1 rounded-lg bg-rose-600 py-2 font-semibold text-white hover:bg-rose-700">Hapus</button>
+      </div>
+    </div>
+  </div>
+
   <main class="mx-auto max-w-5xl px-4 py-4 space-y-4">
     <div id="stageCounters" class="grid grid-cols-2 gap-2.5 sm:grid-cols-5"></div>
     <div id="fabricInvStrip" class="rounded-2xl border border-slate-200 bg-white p-3.5"></div>
@@ -319,17 +472,24 @@
       <h2 class="text-sm font-bold text-slate-900">Katalog &amp; Stok Artikel</h2>
           <p class="text-[11px] text-slate-500">Edit stok/artikel di sini otomatis tercatat ke Audit Trail Pusat &amp; notifikasi.</p>
         </div>
-        <input id="catSearch" type="search" placeholder="Cari SKU / nama / warna..." class="w-full sm:w-56 rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:outline-none" />
+        <div class="flex w-full sm:w-auto items-center gap-2">
+          <input id="catSearch" type="search" placeholder="Cari SKU / nama / warna..." class="flex-1 sm:w-52 rounded-lg border border-slate-200 px-3 py-1.5 text-xs focus:outline-none" />
+          <button type="button" id="openProdRejectTopBtn" class="btn-tap shrink-0 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700">+ Input Reject</button>
+        </div>
       </div>
       <div id="prodCatalogList" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
     </div>
     <div id="batchList" class="space-y-3"></div>
     <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
-      <div class="flex items-center justify-between">
-        <h2 class="text-sm font-bold text-slate-900">Riwayat Kaos Reject &amp; Alasan</h2>
-        <span id="rejectTotLabel" class="text-xs font-semibold text-rose-700">0 pcs</span>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm font-bold text-slate-900">Riwayat Barang Reject &amp; Alasan</h2>
+          <span id="rejectTotLabel" class="rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-semibold text-rose-700">0 pcs</span>
+        </div>
+        <button type="button" id="openProdRejectBtn" class="btn-tap rounded-lg bg-rose-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-rose-700">+ Input Reject</button>
       </div>
       <div id="rejectList" class="space-y-2"></div>
+      <div id="repairHistoryWrap" class="hidden pt-3 border-t border-slate-100 space-y-2"></div>
     </div>
   </main>
 
@@ -342,9 +502,22 @@
           <label class="mb-1 block font-medium">Pilih Stok Kain (Bahan &amp; Warna)</label>
           <select id="ppFabric" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2"></select>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div><label class="mb-1 block font-medium">Pakai Kain (Roll)</label><input id="ppRolls" type="number" min="0.5" step="0.5" value="1" required class="w-full rounded-lg border border-slate-200 px-2 py-2" /></div>
-          <div><label class="mb-1 block font-medium">Hasil Kaos Polos (pcs)</label><input id="ppQty" type="number" min="1" value="60" required class="w-full rounded-lg border border-slate-200 px-2 py-2" /></div>
+        <div>
+          <label class="mb-1 block font-medium">Pakai Kain (Roll)</label>
+          <input id="ppRolls" type="number" min="0.5" step="0.5" value="1" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
+        </div>
+        <div class="space-y-1">
+          <div class="flex items-center justify-between">
+            <label class="font-medium">Hasil Kaos Polos per Size (pcs)</label>
+            <span id="ppTotalBadge" class="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white">Total: 0 pcs</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 text-center">
+            <label class="text-[10px] text-slate-600">S<input id="ppS" type="number" min="0" value="0" class="pp-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">M<input id="ppM" type="number" min="0" value="0" class="pp-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">L<input id="ppL" type="number" min="0" value="0" class="pp-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">XL<input id="ppXL" type="number" min="0" value="0" class="pp-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">XXL<input id="ppXXL" type="number" min="0" value="0" class="pp-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+          </div>
         </div>
         <div><label class="mb-1 block font-medium">Catatan (Opsional)</label><input id="ppNote" placeholder="Mis: potong & jahit batch mingguan" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
         <button type="submit" class="w-full rounded-lg bg-slate-900 py-2.5 font-semibold text-white">Simpan ke Stok Kaos Polos</button>
@@ -359,7 +532,10 @@
       <form id="sellPlainForm" class="space-y-3 text-xs">
         <input type="hidden" id="spSellId" />
         <p id="spSellInfo" class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 font-semibold text-slate-800"></p>
-        <div><label class="mb-1 block font-medium">Jumlah Dijual (pcs)</label><input id="spSellQty" type="number" min="1" value="1" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+        <div class="grid grid-cols-2 gap-2">
+          <div><label class="mb-1 block font-medium">Ukuran / Size</label><select id="spSellSize" class="w-full rounded-lg border border-slate-200 px-2 py-2"><option value="">Semua / Umum</option><option value="S">S</option><option value="M">M</option><option value="L">L</option><option value="XL">XL</option><option value="XXL">XXL</option></select></div>
+          <div><label class="mb-1 block font-medium">Jumlah Dijual (pcs)</label><input id="spSellQty" type="number" min="1" value="1" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+        </div>
         <div><label class="mb-1 block font-medium">Pembeli / Keterangan</label><input id="spSellNote" required placeholder="Mis: Toko Maju / ecer" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
         <button type="submit" class="w-full rounded-lg bg-emerald-700 py-2 font-semibold text-white">Catat &amp; Potong Stok Polos</button>
       </form>
@@ -376,9 +552,23 @@
           <label class="mb-1 block font-medium">Ambil dari Stok Kaos Polos</label>
           <select id="spFabric" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2"></select>
         </div>
-        <div class="grid grid-cols-2 gap-2">
-          <div><label class="mb-1 block font-medium">Ambil (pcs)</label><input id="spQty" type="number" min="1" value="24" required class="w-full rounded-lg border border-slate-200 px-2 py-2" /></div>
-          <div><label class="mb-1 block font-medium">Target Selesai</label><input id="spEta" type="date" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
+        <div class="space-y-1.5 rounded-xl border border-slate-200 bg-slate-50/80 p-2.5">
+          <div class="flex items-center justify-between">
+            <label class="text-[11px] font-semibold text-slate-800">Ambil per Size (pcs)</label>
+            <span id="spTotalBadge" class="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white">Total: 0 pcs</span>
+          </div>
+          <p id="spAvailHint" class="text-[10px] text-slate-500">Pilih stok kaos polos untuk melihat sisa per size.</p>
+          <div id="spSizeGrid" class="grid grid-cols-5 gap-1.5 text-center">
+            <label class="text-[10px] text-slate-600">S<input id="spS" type="number" min="0" value="0" class="sp-sz mt-0.5 w-full rounded border border-slate-200 bg-white py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">M<input id="spM" type="number" min="0" value="0" class="sp-sz mt-0.5 w-full rounded border border-slate-200 bg-white py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">L<input id="spL" type="number" min="0" value="0" class="sp-sz mt-0.5 w-full rounded border border-slate-200 bg-white py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">XL<input id="spXL" type="number" min="0" value="0" class="sp-sz mt-0.5 w-full rounded border border-slate-200 bg-white py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">XXL<input id="spXXL" type="number" min="0" value="0" class="sp-sz mt-0.5 w-full rounded border border-slate-200 bg-white py-1 text-center text-xs font-semibold" /></label>
+          </div>
+        </div>
+        <div>
+          <label class="mb-1 block font-medium">Target Selesai</label>
+          <input id="spEta" type="date" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2" />
         </div>
         <div><label class="mb-1 block font-medium">Referensi Order / Pesanan (Opsional)</label><input id="spOrderRef" placeholder="Mis: PO Toko Bintang Jaya" class="w-full rounded-lg border border-slate-200 px-2.5 py-2" /></div>
         <button type="submit" class="w-full rounded-lg bg-slate-900 py-2.5 font-semibold text-white">Ambil Polos &amp; Mulai Sablon</button>
@@ -513,9 +703,18 @@
       <form id="plainEditForm" class="space-y-3 text-xs">
         <input type="hidden" id="peId" />
         <p id="peInfo" class="rounded-lg bg-slate-50 border border-slate-200 px-3 py-2 font-semibold text-slate-800"></p>
-        <div>
-          <label class="mb-1 block font-medium">Jumlah Polos (pcs)</label>
-          <input id="peQty" type="number" min="0" required class="w-full rounded-lg border border-slate-200 px-2.5 py-2 font-semibold" />
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between">
+            <label class="font-medium">Stok Kaos Polos per Size (pcs)</label>
+            <span id="peTotalBadge" class="rounded-full bg-slate-900 px-2 py-0.5 text-[10px] font-bold text-white">Total: 0 pcs</span>
+          </div>
+          <div class="grid grid-cols-5 gap-1.5 text-center">
+            <label class="text-[10px] text-slate-600">S<input id="peS" type="number" min="0" value="0" class="pe-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">M<input id="peM" type="number" min="0" value="0" class="pe-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">L<input id="peL" type="number" min="0" value="0" class="pe-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">XL<input id="peXL" type="number" min="0" value="0" class="pe-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+            <label class="text-[10px] text-slate-600">XXL<input id="peXXL" type="number" min="0" value="0" class="pe-sz mt-0.5 w-full rounded border border-slate-200 py-1 text-center text-xs font-semibold" /></label>
+          </div>
         </div>
         <div class="rounded-xl border border-amber-200 bg-amber-50/70 p-2.5 space-y-1.5">
           <label class="block text-[11px] font-semibold text-amber-900">Kode Balancing Stok *</label>
@@ -618,7 +817,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Stok Kaos Polos</p><p class="text-lg font-bold">${polos} pcs</p></div>
         <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Proses Sablon</p><p class="text-lg font-bold text-amber-700">${proses} pcs</p></div>
         <div class="rounded-xl border border-slate-200 bg-white p-3"><p class="text-[11px] text-slate-500">Sudah Disablon</p><p class="text-lg font-bold text-emerald-700">${doneSbl} pcs</p></div>
-        <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3 col-span-2 sm:col-span-1"><p class="text-[11px] text-rose-700">Kaos Reject</p><p class="text-lg font-bold text-rose-700">${totRej} pcs</p></div>`;
+        <div class="rounded-xl border border-rose-200 bg-rose-50/70 p-3 col-span-2 sm:col-span-1"><p class="text-[11px] text-rose-700">Barang Reject</p><p class="text-lg font-bold text-rose-700">${totRej} pcs</p></div>`;
 
       const fabInv = state.fabricInventory || [];
       document.getElementById('fabricInvStrip').innerHTML = `
@@ -673,6 +872,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
               <div class="min-w-0">
                 <div class="font-bold text-slate-900 truncate">${p.material} · ${p.color}</div>
                 <div class="text-[11px] text-slate-600">Tersedia: <strong>${Number(p.qty || 0)} pcs</strong></div>
+                ${p.sizes ? `<div class="mt-1 flex flex-wrap gap-1">${SIZES.map(sz => `<span class="rounded bg-white border border-slate-200 px-1.5 py-0.5 text-[10px] text-slate-700">${sz}: <strong>${Number(p.sizes[sz] || 0)}</strong></span>`).join('')}</div>` : ''}
               </div>
               <div class="flex shrink-0 gap-1">
                 <button type="button" data-pe="${p.id}" class="pe-btn rounded-lg border border-slate-300 bg-white px-2 py-1 text-[10px] font-semibold text-slate-700">Balance</button>
@@ -685,14 +885,17 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       const openApi = document.getElementById('openAddPlainInitBtn');
       if (openApi) openApi.addEventListener('click', () => {
         document.getElementById('addPlainInitForm').reset();
-        document.getElementById('apiQty').value = 10;
+        SIZES.forEach(sz => { const el = document.getElementById('api' + sz); if (el) el.value = 0; });
+        document.getElementById('apiTotalBadge').textContent = 'Total: 0 pcs';
         openModal('addPlainInitModal');
       });
       document.querySelectorAll('.pe-btn').forEach(b => b.addEventListener('click', () => {
         const p = (state.plainStock || []).find(x => x.id === b.dataset.pe); if (!p) return;
         document.getElementById('peId').value = p.id;
         document.getElementById('peInfo').textContent = `${p.material} · ${p.color}`;
-        document.getElementById('peQty').value = Number(p.qty || 0);
+        const ps = p.sizes || { S: 0, M: 0, L: Number(p.qty || 0), XL: 0, XXL: 0 };
+        SIZES.forEach(sz => { const el = document.getElementById('pe' + sz); if (el) el.value = Number(ps[sz] || 0); });
+        document.getElementById('peTotalBadge').textContent = 'Total: ' + SIZES.reduce((acc, sz) => acc + Number(ps[sz] || 0), 0) + ' pcs';
         document.getElementById('peCode').value = '';
         document.getElementById('peNote').value = '';
         openModal('plainEditModal');
@@ -717,7 +920,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         return `
           <div class="rounded-2xl border border-slate-200 bg-white p-4 space-y-2.5">
             <div class="flex flex-wrap justify-between gap-2">
-              <div><h3 class="text-sm font-bold">${b.id} · ${b.articleName}</h3><p class="text-[11px] text-slate-500">Kain: ${b.rollsUsed || 1} roll${b.fabricLabel ? " (" + b.fabricLabel + ")" : ""} · Lolos: <strong>${qty} pcs</strong>${b.rejectQty ? ` · Reject: <strong class="text-rose-600">${b.rejectQty} pcs</strong>` : ''} · ETA ${b.etaDate}</p></div>
+              <div><h3 class="text-sm font-bold">${b.id} · ${b.articleName}</h3><p class="text-[11px] text-slate-500">${b.rollsUsed ? `Kain: ${b.rollsUsed} roll` : `Polos: ${b.plainTaken || qty} pcs`}${b.fabricLabel ? " (" + b.fabricLabel + ")" : ""} · Lolos: <strong>${qty} pcs</strong>${b.rejectQty ? ` · Reject: <strong class="text-rose-600">${b.rejectQty} pcs</strong>` : ''} · ETA ${b.etaDate}</p>${b.sizes ? `<div class="mt-1 flex flex-wrap gap-1">${SIZES.filter(sz => Number(b.sizes[sz] || 0) > 0).map(sz => `<span class="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-700">${sz}: ${Number(b.sizes[sz] || 0)}</span>`).join('')}</div>` : ''}</div>
               <span class="text-xs font-semibold text-slate-500">Target ${b.targetQty} pcs</span>
             </div>
             <div class="flex flex-wrap gap-1.5">
@@ -740,11 +943,72 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       }));
 
       document.getElementById('rejectTotLabel').textContent = totRej + ' pcs';
-      document.getElementById('rejectList').innerHTML = rejects.length ? rejects.map(r => `
-        <div class="flex flex-wrap justify-between gap-2 rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2 text-xs">
-          <div><span class="font-bold text-rose-800">${r.qty} pcs</span> · <span class="font-semibold">${r.articleName}</span> (${r.batchId} · ${r.stage})<div class="text-[11px] text-rose-700">Alasan: ${r.reason}${r.note ? ' — ' + r.note : ''}</div></div>
-          <span class="text-[10px] text-slate-400">${r.date}</span>
-        </div>`).join('') : '<p class="text-xs text-slate-400">Belum ada catatan reject.</p>';
+      document.getElementById('rejectList').innerHTML = rejects.length ? rejects.map(r => {
+        const matchedArt = (state.articles || []).find(a => a.id === r.articleId || a.id === r.sku || a.id === r.batchId);
+        const thumb = r.imageUrl || (matchedArt ? (matchedArt.imageUrl || teeSvg(matchedArt.color)) : '');
+        const sizeBadge = r.size ? `<span class="rounded bg-white border border-rose-200 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">Size ${r.size}</span>` : '';
+        const dedBadge = r.deducted ? `<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800">Potong stok</span>` : '';
+        return `
+        <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2 text-xs">
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${thumb ? `<img src="${thumb}" alt="${r.articleName}" class="h-10 w-10 shrink-0 rounded-lg border border-rose-200 bg-white object-cover" />` : ''}
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-bold text-rose-800">${r.qty} pcs</span> · <span class="font-semibold text-slate-900">${r.articleName}</span>
+                ${sizeBadge}
+                <span class="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700">${r.stage || 'Produksi'}</span>
+                ${dedBadge}
+              </div>
+              <div class="text-[11px] text-rose-700">Alasan: ${r.reason}${r.note ? ' — ' + r.note : ''}</div>
+            </div>
+          </div>
+          <div class="flex shrink-0 items-center gap-2">
+            <span class="text-[10px] text-slate-400">${r.date}</span>
+            <button type="button" data-repair-prj="${r.id}" class="repair-prj-btn rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100">Perbaiki Barang</button>
+            <button type="button" data-del-prj="${r.id}" class="del-prj-btn rounded border border-rose-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-rose-700 hover:bg-rose-100">Hapus</button>
+          </div>
+        </div>`;
+      }).join('') : '<p class="text-xs text-slate-400">Belum ada catatan reject.</p>';
+
+      document.querySelectorAll('.del-prj-btn').forEach(b => b.addEventListener('click', () => {
+        const rid = b.dataset.delPrj;
+        const item = (state.rejects || []).find(x => x.id === rid);
+        if (!item) return;
+        document.getElementById('delProdRejectTarget').value = rid;
+        document.getElementById('delProdRejectText').textContent = `Hapus catatan reject "${item.articleName}"${item.size ? ' (Size ' + item.size + ')' : ''} sebanyak ${item.qty} pcs?`;
+        openModal('delProdRejectModal');
+      }));
+
+      const repWrap = document.getElementById('repairHistoryWrap');
+      if (repWrap) {
+        const repairs = Array.isArray(state.repairs) ? state.repairs : [];
+        if (!repairs.length) {
+          repWrap.classList.add('hidden');
+          repWrap.innerHTML = '';
+        } else {
+          repWrap.classList.remove('hidden');
+          const totRep = repairs.reduce((s, x) => s + Number(x.qty || 0), 0);
+          repWrap.innerHTML = `
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold text-emerald-800">Riwayat Perbaikan → Stok Normal</h3>
+              <span class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">${totRep} pcs</span>
+            </div>
+            <div class="space-y-1.5">
+              ${repairs.slice(0, 30).map(x => `
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/50 px-3 py-2 text-xs">
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span class="font-bold text-emerald-800">${x.qty} pcs</span> · <span class="font-semibold text-slate-900">${x.articleName}</span>
+                      ${x.size ? `<span class="rounded bg-white border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold text-emerald-800">Size ${x.size}</span>` : ''}
+                      <span class="rounded bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-800">${x.action}</span>
+                    </div>
+                    <div class="text-[11px] text-emerald-700">${x.origReason ? 'Dari: ' + x.origReason + (x.note ? ' · ' : '') : ''}${x.note || ''}</div>
+                  </div>
+                  <span class="shrink-0 text-[10px] text-slate-400">${x.date}</span>
+                </div>`).join('')}
+            </div>`;
+        }
+      }
     }
 
     function updAdvPreview() {
@@ -773,8 +1037,25 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       if (b.stage === 'Selesai (Packing)' && !b.stockedIn) {
         const art = (state.articles || []).find(a => a.id === b.articleId);
         if (art && pass > 0) {
-          const per = Math.floor(pass / SIZES.length);
-          SIZES.forEach((sz, i) => art.stock[sz] = Number(art.stock[sz] || 0) + per + (i === 2 ? pass - per * SIZES.length : 0));
+          if (!art.stock) art.stock = {};
+          if (b.sizes && SIZES.reduce((acc, sz) => acc + Number(b.sizes[sz] || 0), 0) > 0) {
+            const origTot = SIZES.reduce((acc, sz) => acc + Number(b.sizes[sz] || 0), 0);
+            let rem = pass;
+            SIZES.forEach(sz => {
+              const q = Number(b.sizes[sz] || 0);
+              if (q <= 0) return;
+              const add = Math.min(rem, Math.round((q / origTot) * pass));
+              art.stock[sz] = Number(art.stock[sz] || 0) + add;
+              rem -= add;
+            });
+            if (rem !== 0) {
+              const topSz = SIZES.reduce((best, sz) => Number(b.sizes[sz] || 0) > Number(b.sizes[best] || 0) ? sz : best, 'L');
+              art.stock[topSz] = Math.max(0, Number(art.stock[topSz] || 0) + rem);
+            }
+          } else {
+            const per = Math.floor(pass / SIZES.length);
+            SIZES.forEach((sz, i) => art.stock[sz] = Number(art.stock[sz] || 0) + per + (i === 2 ? pass - per * SIZES.length : 0));
+          }
           art.lastRestockDate = new Date().toISOString().slice(0, 10);
         }
         b.stockedIn = true;
@@ -783,16 +1064,45 @@ const STORAGE_KEY = 'saneero_pusat_v1';
     });
 
 
-    function addPlainStock(material, color, qty, costPerPcs) {
+    function fmtSizes(obj) {
+      if (!obj) return '';
+      return SIZES.filter(sz => Number(obj[sz] || 0) > 0).map(sz => `${sz}:${Number(obj[sz] || 0)}`).join(', ');
+    }
+    function readSizes(prefix) {
+      const out = {};
+      let tot = 0;
+      SIZES.forEach(sz => {
+        const el = document.getElementById(prefix + sz);
+        const v = Math.max(0, Math.round(Number(el ? el.value : 0) || 0));
+        out[sz] = v;
+        tot += v;
+      });
+      return { sizes: out, total: tot };
+    }
+    function addPlainStock(material, color, qty, costPerPcs, sizesObj) {
       if (!Array.isArray(state.plainStock)) state.plainStock = [];
       const existing = state.plainStock.find(p => String(p.material).toLowerCase() === String(material).toLowerCase() && String(p.color).toLowerCase() === String(color).toLowerCase());
       if (existing) {
         const prevQ = Number(existing.qty || 0); const prevC = Number(existing.costPerPcs || 0); const addQ = Number(qty || 0); const addC = Number(costPerPcs || 0);
         if (addC > 0) existing.costPerPcs = Math.round(((prevQ * prevC) + (addQ * addC)) / Math.max(1, prevQ + addQ));
-        existing.qty = prevQ + addQ;
+        if (sizesObj) {
+          if (!existing.sizes) existing.sizes = { S: 0, M: 0, L: 0, XL: 0, XXL: 0 };
+          SIZES.forEach(sz => existing.sizes[sz] = Number(existing.sizes[sz] || 0) + Number(sizesObj[sz] || 0));
+          existing.qty = SIZES.reduce((acc, sz) => acc + Number(existing.sizes[sz] || 0), 0);
+        } else {
+          existing.qty = prevQ + addQ;
+        }
         existing.updatedAt = new Date().toISOString().slice(0, 10);
       } else {
-        state.plainStock.unshift({ id: 'PLN-' + Date.now() + Math.random().toString(36).slice(2, 4), material, color, qty: Number(qty || 0), costPerPcs: Math.round(Number(costPerPcs || 0)), updatedAt: new Date().toISOString().slice(0, 10) });
+        const cleanSz = sizesObj ? Object.fromEntries(SIZES.map(sz => [sz, Math.max(0, Math.round(Number(sizesObj[sz] || 0)))])) : null;
+        state.plainStock.unshift({
+          id: 'PLN-' + Date.now() + Math.random().toString(36).slice(2, 4),
+          material, color,
+          qty: Number(qty || 0),
+          sizes: cleanSz,
+          costPerPcs: Math.round(Number(costPerPcs || 0)),
+          updatedAt: new Date().toISOString().slice(0, 10)
+        });
       }
     }
 
@@ -801,6 +1111,8 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       document.getElementById('ppFabric').innerHTML = fabInv.length
         ? fabInv.map(f => `<option value="${f.id}">${f.material} · ${f.color} (sisa ${f.rolls} roll)</option>`).join('')
         : '<option value="">Belum ada stok kain</option>';
+      SIZES.forEach(sz => { const el = document.getElementById('pp' + sz); if (el) el.value = 0; });
+      document.getElementById('ppTotalBadge').textContent = 'Total: 0 pcs';
       document.getElementById('ppNote').value = '';
       openModal('plainProdModal');
     });
@@ -809,20 +1121,20 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       e.preventDefault();
       const fab = (state.fabricInventory || []).find(f => f.id === document.getElementById('ppFabric').value);
       const rolls = Number(document.getElementById('ppRolls').value || 0);
-      const qty = Number(document.getElementById('ppQty').value || 0);
+      const { sizes, total: qty } = readSizes('pp');
       if (!fab) { toast('Pilih stok kain yang tersedia dulu.'); return; }
       if (rolls > Number(fab.rolls || 0)) { toast(`Stok ${fab.material} ${fab.color} hanya sisa ${fab.rolls} roll.`); return; }
-      if (qty <= 0) { toast('Jumlah hasil kaos polos harus lebih dari 0.'); return; }
+      if (qty <= 0) { toast('Isi minimal 1 size kaos polos hasil potong & jahit.'); return; }
       fab.rolls = Math.max(0, Number(fab.rolls || 0) - rolls);
       state.fabricRolls = (state.fabricInventory || []).reduce((s, f) => s + Number(f.rolls || 0), 0);
       const estUnit = Number(fab.costPerRoll || 0) > 0 ? Math.round((rolls * Number(fab.costPerRoll || 0)) / Math.max(1, qty)) : 0;
-      addPlainStock(fab.material, fab.color, qty, estUnit);
+      addPlainStock(fab.material, fab.color, qty, estUnit, sizes);
       logAudit({
         action: 'Potong & Jahit (Polos)',
         code: 'POLOS',
         articleId: fab.id,
         articleName: `Kaos Polos ${fab.material} (${fab.color})`,
-        changes: `-${rolls} roll kain → +${qty} pcs Stok Kaos Polos`,
+        changes: `-${rolls} roll kain → +${qty} pcs (${fmtSizes(sizes)})`,
         note: document.getElementById('ppNote').value.trim()
       });
       saveState(); closeModal('plainProdModal'); render(); updateNotifBadge(false);
@@ -833,16 +1145,24 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       e.preventDefault();
       const p = (state.plainStock || []).find(x => x.id === document.getElementById('spSellId').value);
       if (!p) return;
+      const selSz = document.getElementById('spSellSize').value;
       const qty = Number(document.getElementById('spSellQty').value || 0);
-      if (qty <= 0 || qty > Number(p.qty || 0)) { toast(`Stok kaos polos hanya sisa ${Number(p.qty || 0)} pcs.`); return; }
-      p.qty = Number(p.qty || 0) - qty;
+      if (selSz && p.sizes) {
+        const avail = Number(p.sizes[selSz] || 0);
+        if (qty <= 0 || qty > avail) { toast(`Stok size ${selSz} hanya sisa ${avail} pcs.`); return; }
+        p.sizes[selSz] = avail - qty;
+        p.qty = SIZES.reduce((acc, sz) => acc + Number(p.sizes[sz] || 0), 0);
+      } else {
+        if (qty <= 0 || qty > Number(p.qty || 0)) { toast(`Stok kaos polos hanya sisa ${Number(p.qty || 0)} pcs.`); return; }
+        p.qty = Number(p.qty || 0) - qty;
+      }
       p.updatedAt = new Date().toISOString().slice(0, 10);
       logAudit({
         action: 'Jual Kaos Polos',
         code: 'POLOS-JUAL',
         articleId: p.id,
         articleName: `Kaos Polos ${p.material} (${p.color})`,
-        changes: `-${qty} pcs (sisa ${p.qty} pcs)`,
+        changes: `-${qty} pcs${selSz ? ' size ' + selSz : ''} (sisa ${p.qty} pcs)`,
         note: document.getElementById('spSellNote').value.trim()
       });
       saveState(); closeModal('sellPlainModal'); render(); updateNotifBadge(false);
@@ -857,6 +1177,10 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         ? pln.map(p => `<option value="${p.id}">${p.material} · ${p.color} (sisa ${Number(p.qty || 0)} pcs)</option>`).join('')
         : '<option value="">Belum ada stok kaos polos</option>';
       if (plainId) sel.value = plainId;
+      SIZES.forEach(sz => { const el = document.getElementById('sp' + sz); if (el) el.value = 0; });
+      document.getElementById('spTotalBadge').textContent = 'Total: 0 pcs';
+      refreshSpkAvailHint();
+      sel.onchange = refreshSpkAvailHint;
       const d = new Date(); d.setDate(d.getDate() + 5); document.getElementById('spEta').value = d.toISOString().slice(0, 10);
       document.getElementById('spOrderRef').value = '';
       openModal('spkModal');
@@ -867,11 +1191,23 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       e.preventDefault();
       const art = (state.articles || []).find(a => a.id === document.getElementById('spArt').value); if (!art) return;
       const pln = (state.plainStock || []).find(p => p.id === document.getElementById('spFabric').value);
-      const qty = Number(document.getElementById('spQty').value || 0);
-      if (!pln) { toast('Belum ada stok kaos polos. Tambah lewat tombol + Kaos Polos dulu.'); return; }
-      if (qty <= 0 || qty > Number(pln.qty || 0)) { toast(`Stok kaos polos ${pln.color} hanya sisa ${Number(pln.qty || 0)} pcs.`); return; }
+      const { sizes, total: qty } = readSizes('sp');
+      if (!pln) { toast('Belum ada stok kaos polos. Tambah lewat tombol + Kaos Polos / + Polos Awal dulu.'); return; }
+      if (qty <= 0) { toast('Isi minimal 1 size kaos polos yang diambil untuk sablon.'); return; }
+      if (pln.sizes) {
+        for (const sz of SIZES) {
+          if (sizes[sz] > Number(pln.sizes[sz] || 0)) {
+            toast(`Stok polos ${pln.color} size ${sz} hanya sisa ${Number(pln.sizes[sz] || 0)} pcs.`);
+            return;
+          }
+        }
+        SIZES.forEach(sz => { pln.sizes[sz] = Math.max(0, Number(pln.sizes[sz] || 0) - sizes[sz]); });
+        pln.qty = SIZES.reduce((acc, sz) => acc + Number(pln.sizes[sz] || 0), 0);
+      } else {
+        if (qty > Number(pln.qty || 0)) { toast(`Stok kaos polos ${pln.color} hanya sisa ${Number(pln.qty || 0)} pcs.`); return; }
+        pln.qty = Number(pln.qty || 0) - qty;
+      }
       const id = 'SBL-' + String((state.batches || []).length + 1).padStart(2, '0');
-      pln.qty = Number(pln.qty || 0) - qty;
       pln.updatedAt = new Date().toISOString().slice(0, 10);
       const orderRef = document.getElementById('spOrderRef').value.trim();
       if (!Array.isArray(state.batches)) state.batches = [];
@@ -880,14 +1216,14 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         articleName: `${art.name} (${art.color})` + (orderRef ? ` · ${orderRef}` : ''),
         fabricLabel: `Dari Stok Polos: ${pln.material} · ${pln.color}`,
         stage: 'Proses Sablon', targetQty: qty, activeQty: qty, rejectQty: 0,
-        rollsUsed: 0, plainTaken: qty, etaDate: document.getElementById('spEta').value, stockedIn: false
+        rollsUsed: 0, plainTaken: qty, sizes, etaDate: document.getElementById('spEta').value, stockedIn: false
       });
       logAudit({
         action: 'Ambil Polos → Sablon',
         code: 'SBL',
         articleId: art.id,
         articleName: `${art.name} (${art.color})`,
-        changes: `Ambil ${qty} pcs polos ${pln.color} (sisa polos ${pln.qty} pcs)`,
+        changes: `Ambil ${qty} pcs polos ${pln.color} (${fmtSizes(sizes)}) · sisa ${pln.qty} pcs`,
         note: orderRef
       });
       saveState(); closeModal('spkModal'); render(); updateNotifBadge(false);
@@ -1127,14 +1463,20 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       }
       wrap.innerHTML = filtered.map(a => {
         const st = a.stock || {};
-        const tot = ['S','M','L','XL','XXL'].reduce((s, sz) => s + Number(st[sz] || 0), 0);
+        const szKeys = Array.isArray(Object.keys(st)) && Object.keys(st).length > 5 ? Object.keys(st) : ['S','M','L','XL','XXL'];
+        const tot = Object.values(st).reduce((s, v) => s + Number(v || 0), 0);
         const imgSrc = a.imageUrl || teeSvg(a.color);
+        const artRejs = getArticleRejects(a);
+        const artRejQty = artRejs.reduce((s, r) => s + Number(r.qty || 0), 0);
         return `
-          <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs space-y-2">
-            <button type="button" data-iv="${a.id}" class="iv-btn group relative block aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white">
-              <img src="${imgSrc}" alt="${a.name}" class="h-full w-full object-cover transition group-hover:scale-105" />
-              <span class="absolute bottom-1.5 right-1.5 rounded bg-slate-900/75 px-1.5 py-0.5 text-[9px] font-medium text-white">${a.imageUrl ? 'Lihat Foto' : 'Ilustrasi'}</span>
-            </button>
+          <div class="rounded-xl border ${artRejQty > 0 ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200 bg-slate-50/70'} p-3 text-xs space-y-2">
+            <div class="relative">
+              <button type="button" data-iv="${a.id}" class="iv-btn group relative block aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white">
+                <img src="${imgSrc}" alt="${a.name}" class="h-full w-full object-cover transition group-hover:scale-105" />
+                <span class="absolute bottom-1.5 right-1.5 rounded bg-slate-900/75 px-1.5 py-0.5 text-[9px] font-medium text-white">${a.imageUrl ? 'Lihat Foto' : 'Ilustrasi'}</span>
+              </button>
+              ${artRejQty > 0 ? `<button type="button" data-rj-det="${a.id}" class="rj-det-btn absolute top-1.5 left-1.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow hover:bg-rose-700">⚠ Reject ${artRejQty} pcs</button>` : ''}
+            </div>
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
                 <p class="truncate font-bold text-slate-900">${a.name} · ${a.color}</p>
@@ -1151,6 +1493,11 @@ const STORAGE_KEY = 'saneero_pusat_v1';
             </div>
           </div>`;
       }).join('');
+
+      wrap.querySelectorAll('.rj-det-btn').forEach(b => b.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        openArtRejectDetail(b.dataset.rjDet);
+      }));
 
       wrap.querySelectorAll('.iv-btn').forEach(b => b.addEventListener('click', () => {
         const a = state.articles.find(x => x.id === b.dataset.iv); if (!a) return;
@@ -1319,11 +1666,17 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       const note = document.getElementById('peNote').value.trim();
       if (!checkBalanceCode(code)) return;
       const p = (state.plainStock || []).find(x => x.id === id); if (!p) return;
-      const oldQ = Number(p.qty || 0);
-      const newQ = Math.max(0, Number(document.getElementById('peQty').value || 0));
+      const oldSizes = p.sizes || { S: 0, M: 0, L: Number(p.qty || 0), XL: 0, XXL: 0 };
+      const { sizes: newSizes, total: newQ } = readSizes('pe');
       const diffs = [];
-      if (oldQ !== newQ) diffs.push(`${oldQ}→${newQ} pcs`);
-      if (!diffs.length) { toast('Tidak ada perubahan stok kaos polos.'); closeModal('plainEditModal'); return; }
+      SIZES.forEach(sz => {
+        const o = Number(oldSizes[sz] || 0);
+        const n = Number(newSizes[sz] || 0);
+        if (o !== n) diffs.push(`${sz}: ${o}→${n}`);
+      });
+      if (!diffs.length && Number(p.qty || 0) === newQ) { toast('Tidak ada perubahan stok kaos polos.'); closeModal('plainEditModal'); return; }
+      if (!diffs.length) diffs.push(`${Number(p.qty || 0)}→${newQ} pcs`);
+      p.sizes = newSizes;
       p.qty = newQ;
       p.updatedAt = new Date().toISOString().slice(0, 10);
       logAudit({
@@ -1356,7 +1709,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       }
 
       // Inject compact toggle button in header button row if not present
-      const hdrBtnRow = document.querySelector('header .flex.items-center.gap-2, header .flex.flex-wrap.items-center.gap-1\.5, header .flex.gap-2');
+      const hdrBtnRow = document.querySelector('header .flex.items-center.gap-2, header .flex.flex-wrap.items-center, header .flex.gap-2');
       if (hdrBtnRow && !document.getElementById('viewModeBtn')) {
         const b = document.createElement('button');
         b.type = 'button';
@@ -1475,14 +1828,417 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       e.preventDefault();
       const material = document.getElementById('apiMaterial').value.trim();
       const color = document.getElementById('apiColor').value.trim();
-      const qty = Math.round(Number(document.getElementById('apiQty').value || 0));
+      const { sizes, total: qty } = readSizes('api');
       const note = document.getElementById('apiNote').value.trim();
-      if (!material || !color || qty <= 0) { toast('Lengkapi bahan, warna, dan jumlah pcs.'); return; }
-      addPlainStock(material, color, qty, 0);
-      logAudit({ action: 'Tambah Polos Awal', code: 'INIT', articleId: 'POLOS', articleName: `Kaos Polos ${material} (${color})`, changes: `+${qty} pcs (tanpa potong kain)`, note });
+      if (!material || !color || qty <= 0) { toast('Lengkapi bahan, warna, dan minimal 1 size kaos polos.'); return; }
+      addPlainStock(material, color, qty, 0, sizes);
+      logAudit({ action: 'Tambah Polos Awal', code: 'INIT', articleId: 'POLOS', articleName: `Kaos Polos ${material} (${color})`, changes: `+${qty} pcs (${fmtSizes(sizes)}) · tanpa potong kain`, note });
       saveState(); closeModal('addPlainInitModal'); render(); updateNotifBadge(false);
       toast(`Stok awal kaos polos ${material} ${color} (+${qty} pcs) ditambahkan.`);
     });
+
+    function refreshSpkAvailHint() {
+      const el = document.getElementById('spAvailHint');
+      if (!el) return;
+      const pln = (state.plainStock || []).find(p => p.id === document.getElementById('spFabric').value);
+      if (!pln) { el.textContent = 'Belum ada stok kaos polos yang dipilih.'; return; }
+      if (pln.sizes) {
+        el.innerHTML = 'Sisa stok: ' + SIZES.map(sz => `<span class="inline-block mr-1.5 font-semibold text-slate-700">${sz}: ${Number(pln.sizes[sz] || 0)}</span>`).join('');
+      } else {
+        el.textContent = `Sisa stok polos: ${Number(pln.qty || 0)} pcs (belum dirinci per size — bebas tentukan pembagian size).`;
+      }
+    }
+    [['.pp-sz', 'pp', 'ppTotalBadge'], ['.api-sz', 'api', 'apiTotalBadge'], ['.sp-sz', 'sp', 'spTotalBadge'], ['.pe-sz', 'pe', 'peTotalBadge']].forEach(([cls, pref, badgeId]) => {
+      document.querySelectorAll(cls).forEach(inp => inp.addEventListener('input', () => {
+        const { total } = readSizes(pref);
+        const b = document.getElementById(badgeId);
+        if (b) b.textContent = 'Total: ' + total + ' pcs';
+      }));
+    });
+  
+    const REJECT_REASONS = [
+      'Sablon miring / retak',
+      'Jahitan meleset / lepas',
+      'Kain sobek / bolong',
+      'Noda / kotor',
+      'Kena jamur / lembab',
+      'Salah ukuran',
+      'Rusak di gudang / packing',
+      'Lainnya'
+    ];
+    let _ardCurrentArtId = '';
+
+    function getArticleRejects(a) {
+      if (!a) return [];
+      const aid = String(a.id || '').toLowerCase();
+      const aname = String(a.name || '').toLowerCase();
+      return (state.rejects || []).filter(r => {
+        if (r.articleId && String(r.articleId).toLowerCase() === aid) return true;
+        if (r.sku && String(r.sku).toLowerCase() === aid) return true;
+        if (r.batchId && String(r.batchId).toLowerCase() === aid) return true;
+        if (!r.articleId && aname && String(r.articleName || '').toLowerCase().includes(aname)) return true;
+        return false;
+      });
+    }
+
+    function getSizesListForArticle(a) {
+      if (!a) return ['S', 'M', 'L', 'XL', 'XXL'];
+      const t = String(a.type || '');
+      const savedCat = state.typeTemplates?.[t]?.category;
+      const isBawahan = savedCat === 'bawahan' || /celana|chino|jeans|cargo|pants|trouser|jogger|bawahan|kulot|rok/i.test(t);
+      if (isBawahan) return ['27','28','29','30','31','32','33','34','35','36','37','38','39','40','41','42','43','44'];
+      const keys = Object.keys(a.stock || {});
+      if (keys.length > 5) return keys;
+      return ['S', 'M', 'L', 'XL', 'XXL'];
+    }
+
+    function addPrRow(preSize) {
+      const wrap = document.getElementById('prRowsWrap');
+      const artId = document.getElementById('prArtId').value;
+      const art = (state.articles || []).find(x => x.id === artId);
+      const szList = getSizesListForArticle(art);
+      const szOpts = szList.map(sz => {
+        const av = Number(art?.stock?.[sz] || 0);
+        return `<option value="${sz}" ${preSize === sz ? 'selected' : ''}>${sz} (stok ${av})</option>`;
+      }).join('');
+      const reasonOpts = REJECT_REASONS.map(rs => `<option value="${rs}">${rs}</option>`).join('');
+      const row = document.createElement('div');
+      row.className = 'pr-row rounded-xl border border-rose-200 bg-rose-50/40 p-2.5 space-y-1.5';
+      row.innerHTML = `
+        <div class="grid grid-cols-12 gap-1.5 items-end">
+          <div class="col-span-4">
+            <label class="block text-[10px] font-medium text-slate-600">Size</label>
+            <select class="pr-sz mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-semibold">${szOpts}</select>
+          </div>
+          <div class="col-span-3">
+            <label class="block text-[10px] font-medium text-slate-600">Qty (pcs)</label>
+            <input type="number" min="1" value="1" required class="pr-qty mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-center text-[11px] font-semibold" />
+          </div>
+          <div class="col-span-4">
+            <label class="block text-[10px] font-medium text-slate-600">Alasan</label>
+            <select class="pr-reason mt-0.5 w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px]">${reasonOpts}</select>
+          </div>
+          <div class="col-span-1 flex justify-end">
+            <button type="button" class="pr-rm-btn rounded-lg border border-rose-200 bg-white px-1.5 py-1.5 text-[11px] font-bold text-rose-600 hover:bg-rose-100" title="Hapus baris">×</button>
+          </div>
+        </div>
+        <input type="text" placeholder="Catatan khusus size ini (opsional, misal: jamur di bagian punggung)" class="pr-note w-full rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px]" />
+      `;
+      row.querySelector('.pr-rm-btn').addEventListener('click', () => {
+        if (wrap.querySelectorAll('.pr-row').length > 1) row.remove();
+        else toast('Minimal harus ada 1 baris size.');
+      });
+      wrap.appendChild(row);
+    }
+
+    function openProdRejectModal(preArtId) {
+      const arts = Array.isArray(state.articles) ? state.articles : [];
+      const sel = document.getElementById('prArtId');
+      const man = document.getElementById('prManualName');
+      const ded = document.getElementById('prDeductStock');
+      if (arts.length) {
+        sel.classList.remove('hidden');
+        man.classList.add('hidden');
+        man.value = '';
+        sel.innerHTML = arts.map(a => `<option value="${a.id}">${a.name} · ${a.color} (${a.id})</option>`).join('');
+        if (preArtId && arts.some(a => a.id === preArtId)) sel.value = preArtId;
+        document.getElementById('prStage').value = 'Setelah Packing / Gudang';
+        ded.disabled = false;
+        ded.checked = true;
+      } else {
+        sel.innerHTML = '<option value="__manual__">Belum ada artikel (input manual)</option>';
+        sel.classList.add('hidden');
+        man.classList.remove('hidden');
+        man.value = '';
+        document.getElementById('prStage').value = 'Reject Awal';
+        ded.checked = false;
+        ded.disabled = true;
+      }
+      document.getElementById('prRowsWrap').innerHTML = '';
+      addPrRow();
+      openModal('prodRejectModal');
+    }
+
+    function openArtRejectDetail(artId) {
+      const a = (state.articles || []).find(x => x.id === artId);
+      if (!a) return;
+      _ardCurrentArtId = a.id;
+      const list = getArticleRejects(a);
+      const total = list.reduce((s, r) => s + Number(r.qty || 0), 0);
+      document.getElementById('ardImg').src = a.imageUrl || teeSvg(a.color);
+      document.getElementById('ardTitle').textContent = `${a.name} · ${a.color}`;
+      document.getElementById('ardSub').textContent = `${a.id} · ${a.type || 'Short Sleeve'}`;
+      document.getElementById('ardTotal').textContent = `${total} pcs`;
+
+      const bySize = {};
+      list.forEach(r => {
+        const key = r.size ? `Size ${r.size}` : 'Campur/Tanpa Size';
+        bySize[key] = (bySize[key] || 0) + Number(r.qty || 0);
+      });
+      document.getElementById('ardSummaryChips').innerHTML = Object.entries(bySize)
+        .map(([k, v]) => `<span class="rounded-full border border-rose-200 bg-white px-2.5 py-0.5 text-[10px] font-bold text-rose-800">${k}: ${v} pcs</span>`).join('');
+
+      document.getElementById('ardList').innerHTML = list.length ? list.map(r => `
+        <div class="rounded-xl border border-rose-100 bg-rose-50/60 px-3 py-2 space-y-0.5">
+          <div class="flex flex-wrap items-center justify-between gap-1">
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="font-bold text-rose-800">${r.qty} pcs</span>
+              ${r.size ? `<span class="rounded bg-white border border-rose-200 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">Size ${r.size}</span>` : ''}
+              <span class="rounded bg-rose-100 px-1.5 py-0.5 text-[9px] font-semibold text-rose-700">${r.stage || 'Produksi'}</span>
+              ${r.deducted ? '<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800">Potong stok</span>' : ''}
+            </div>
+            <span class="text-[10px] text-slate-400">${r.date}</span>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-[11px] font-medium text-rose-700">Alasan: ${r.reason}${r.note ? ' — ' + r.note : ''}</div>
+            <button type="button" data-repair-prj="${r.id}" class="repair-prj-btn shrink-0 rounded border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 hover:bg-emerald-100">Perbaiki Barang</button>
+          </div>
+        </div>`).join('') : '<p class="text-slate-400 text-center py-3">Belum ada catatan reject.</p>';
+
+      openModal('artRejectDetailModal');
+    }
+
+    document.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('#openProdRejectTopBtn, #openProdRejectBtn');
+      if (btn) { ev.preventDefault(); openProdRejectModal(); }
+    });
+    document.getElementById('ardAddBtn').addEventListener('click', () => {
+      closeModal('artRejectDetailModal');
+      openProdRejectModal(_ardCurrentArtId);
+    });
+    document.getElementById('prArtId').addEventListener('change', () => {
+      document.getElementById('prRowsWrap').innerHTML = '';
+      addPrRow();
+    });
+    document.getElementById('prStage').addEventListener('change', (e) => {
+      document.getElementById('prDeductStock').checked = e.target.value !== 'Reject Awal';
+    });
+    document.getElementById('prAddRowBtn').addEventListener('click', () => addPrRow());
+
+    document.getElementById('prodRejectForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const artId = document.getElementById('prArtId').value;
+      const art = (state.articles || []).find(x => x.id === artId);
+      const manualName = document.getElementById('prManualName').value.trim();
+      if (!art && !manualName) { toast('Pilih artikel atau ketik nama artikel terlebih dahulu.'); return; }
+      const artLabel = art ? `${art.name} (${art.color})` : manualName;
+      const artRefId = art ? art.id : ('MAN-' + Date.now());
+      const stage = document.getElementById('prStage').value;
+      const deduct = !!(art && document.getElementById('prDeductStock').checked);
+      const rows = [...document.querySelectorAll('#prRowsWrap .pr-row')];
+      const entries = [];
+      let totalQty = 0;
+
+      for (const row of rows) {
+        const size = row.querySelector('.pr-sz').value;
+        const qty = Math.max(0, Math.floor(Number(row.querySelector('.pr-qty').value || 0)));
+        const reason = row.querySelector('.pr-reason').value;
+        const note = row.querySelector('.pr-note').value.trim();
+        if (qty <= 0) { toast('Qty setiap baris harus minimal 1 pcs.'); return; }
+        entries.push({ size, qty, reason, note });
+        totalQty += qty;
+      }
+
+      if (deduct) {
+        if (!art.stock) art.stock = {};
+        const reqBySize = {};
+        entries.forEach(en => { reqBySize[en.size] = (reqBySize[en.size] || 0) + en.qty; });
+        for (const [sz, req] of Object.entries(reqBySize)) {
+          const av = Number(art.stock[sz] || 0);
+          if (req > av) {
+            toast(`Stok bagus ${art.name} size ${sz} tidak cukup (tersedia ${av} pcs, butuh ${req} pcs). Nonaktifkan centang jika tidak ingin memotong stok.`);
+            return;
+          }
+        }
+        for (const [sz, req] of Object.entries(reqBySize)) {
+          art.stock[sz] = Math.max(0, Number(art.stock[sz] || 0) - req);
+        }
+      }
+
+      if (!Array.isArray(state.rejects)) state.rejects = [];
+      const today = new Date().toISOString().slice(0, 10);
+      const stamp = Date.now();
+      entries.forEach((en, i) => {
+        state.rejects.unshift({
+          id: `RJ-${stamp}-${i}`,
+          date: today,
+          batchId: artRefId,
+          articleId: art ? art.id : '',
+          sku: art ? art.id : '',
+          articleName: artLabel,
+          color: art ? art.color : '',
+          type: art ? (art.type || '') : '',
+          size: en.size,
+          qty: en.qty,
+          stage,
+          reason: en.reason,
+          note: en.note,
+          deducted: deduct,
+          imageUrl: art ? (art.imageUrl || '') : ''
+        });
+      });
+
+      const summary = entries.map(en => `${en.size}:${en.qty} (${en.reason})`).join(', ');
+      logAudit({
+        action: deduct ? 'Input Reject & Potong Stok' : 'Input Reject (Tanpa Potong Stok)',
+        code: 'REJECT',
+        articleId: artRefId,
+        articleName: artLabel,
+        changes: `Reject ${totalQty} pcs · ${summary}`,
+        note: stage
+      });
+
+      saveState(); closeModal('prodRejectModal'); render(); updateNotifBadge(false);
+      toast(`${totalQty} pcs reject untuk "${art ? art.name : manualName}" tersimpan${deduct ? ' & stok bagus terpotong' : ''}.`);
+    });
+
+    document.getElementById('delProdRejectConfirmBtn').addEventListener('click', () => {
+      const rid = document.getElementById('delProdRejectTarget').value;
+      const idx = (state.rejects || []).findIndex(x => x.id === rid);
+      if (idx < 0) { closeModal('delProdRejectModal'); return; }
+      const item = state.rejects[idx];
+      state.rejects.splice(idx, 1);
+      logAudit({
+        action: 'Hapus Catatan Reject',
+        code: '-',
+        articleId: item.articleId || item.sku || item.batchId || rid,
+        articleName: item.articleName || 'Reject',
+        changes: `Hapus ${item.qty} pcs${item.size ? ' size ' + item.size : ''} (${item.reason || '-'})`,
+        note: ''
+      });
+      saveState(); closeModal('delProdRejectModal'); render(); updateNotifBadge(false);
+      toast('Catatan reject dihapus.');
+    });
+
+  
+    const REPAIR_PLACEHOLDERS = {
+      'Dicuci / Hilangkan Jamur': 'Misal: dicuci dengan cairan anti-jamur, sikat lembut, lalu jemur kering',
+      'Dijahit ulang / Repair jahitan': 'Misal: jahit ulang bagian ketiak / keliman bawah yang lepas',
+      'Dibersihkan / Spot clean': 'Misal: bersihkan noda debu/tinta dengan pembersih khusus',
+      'Setrika / Steam ulang': 'Misal: di-steam ulang karena kusut dan dilipat rapi kembali',
+      'Sablon ulang / Touch-up': 'Misal: touch-up bagian sablon yang retak / kurang rata',
+      'Ganti kancing / aksesoris': 'Misal: ganti kancing atau label ukuran yang terlepas',
+      'Lainnya': 'Tuliskan rincian perbaikan yang dilakukan...'
+    };
+
+    function openRepairRejectModal(rid) {
+      const r = (state.rejects || []).find(x => x.id === rid);
+      if (!r) { toast('Catatan reject tidak ditemukan.'); return; }
+      const matchedArt = (state.articles || []).find(a => a.id === r.articleId || a.id === r.sku || a.id === r.batchId)
+        || (state.articles || []).find(a => a.name && String(r.articleName || '').toLowerCase().includes(a.name.toLowerCase()));
+      document.getElementById('rpRejectId').value = r.id;
+      document.getElementById('rpInfo').innerHTML = `<strong>${r.articleName}</strong>${r.size ? ' · Size <strong>' + r.size + '</strong>' : ''} · Reject tersedia: <strong>${r.qty} pcs</strong><div class="mt-0.5 text-rose-700">Alasan awal: ${r.reason}${r.note ? ' — ' + r.note : ''}</div>`;
+      const qInp = document.getElementById('rpQty');
+      qInp.max = Math.max(1, Number(r.qty || 1));
+      qInp.value = 1;
+
+      const szSel = document.getElementById('rpSize');
+      const szList = getSizesListForArticle(matchedArt);
+      if (r.size && !szList.includes(r.size)) szList.unshift(r.size);
+      szSel.innerHTML = szList.map(sz => `<option value="${sz}" ${r.size === sz ? 'selected' : ''}>${sz}</option>`).join('');
+
+      const actSel = document.getElementById('rpAction');
+      const reasonLow = String(r.reason || '').toLowerCase();
+      if (reasonLow.includes('jamur') || reasonLow.includes('lembab')) actSel.value = 'Dicuci / Hilangkan Jamur';
+      else if (reasonLow.includes('jahit') || reasonLow.includes('sobek')) actSel.value = 'Dijahit ulang / Repair jahitan';
+      else if (reasonLow.includes('noda') || reasonLow.includes('kotor')) actSel.value = 'Dibersihkan / Spot clean';
+      else if (reasonLow.includes('sablon')) actSel.value = 'Sablon ulang / Touch-up';
+      else actSel.value = 'Dicuci / Hilangkan Jamur';
+
+      const noteEl = document.getElementById('rpNote');
+      noteEl.value = '';
+      noteEl.placeholder = REPAIR_PLACEHOLDERS[actSel.value] || REPAIR_PLACEHOLDERS['Lainnya'];
+
+      const retChk = document.getElementById('rpReturnStock');
+      const retHint = document.getElementById('rpStockHint');
+      if (matchedArt) {
+        retChk.disabled = false;
+        retChk.checked = true;
+        retHint.textContent = `Akan menambah stok normal "${matchedArt.name}" (${matchedArt.color}).`;
+      } else {
+        retChk.checked = false;
+        retChk.disabled = true;
+        retHint.textContent = 'Artikel tidak ditemukan di katalog (hanya mengurangi catatan reject).';
+      }
+      openModal('repairRejectModal');
+    }
+
+    document.getElementById('rpAction').addEventListener('change', (e) => {
+      document.getElementById('rpNote').placeholder = REPAIR_PLACEHOLDERS[e.target.value] || REPAIR_PLACEHOLDERS['Lainnya'];
+    });
+
+    document.addEventListener('click', (ev) => {
+      const btn = ev.target.closest('.repair-prj-btn');
+      if (btn) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        closeModal('artRejectDetailModal');
+        openRepairRejectModal(btn.dataset.repairPrj);
+      }
+    });
+
+    document.getElementById('repairRejectForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const rid = document.getElementById('rpRejectId').value;
+      const idx = (state.rejects || []).findIndex(x => x.id === rid);
+      if (idx < 0) { closeModal('repairRejectModal'); return; }
+      const r = state.rejects[idx];
+      const avail = Number(r.qty || 0);
+      const qty = Math.max(0, Math.floor(Number(document.getElementById('rpQty').value || 0)));
+      if (qty <= 0 || qty > avail) {
+        toast(`Jumlah harus antara 1 sampai ${avail} pcs.`);
+        return;
+      }
+      const targetSize = document.getElementById('rpSize').value;
+      const action = document.getElementById('rpAction').value;
+      const note = document.getElementById('rpNote').value.trim();
+      const returnStock = document.getElementById('rpReturnStock').checked;
+
+      const matchedArt = (state.articles || []).find(a => a.id === r.articleId || a.id === r.sku || a.id === r.batchId)
+        || (state.articles || []).find(a => a.name && String(r.articleName || '').toLowerCase().includes(a.name.toLowerCase()));
+
+      // 1. Reduce or remove reject record
+      const rem = avail - qty;
+      if (rem <= 0) state.rejects.splice(idx, 1);
+      else r.qty = rem;
+
+      // 2. Return repaired qty to normal article stock
+      let stockNote = 'tanpa ubah stok katalog';
+      if (returnStock && matchedArt) {
+        if (!matchedArt.stock) matchedArt.stock = {};
+        const oldS = Number(matchedArt.stock[targetSize] || 0);
+        matchedArt.stock[targetSize] = oldS + qty;
+        matchedArt.lastRestockDate = new Date().toISOString().slice(0, 10);
+        stockNote = `stok ${targetSize}: ${oldS}→${matchedArt.stock[targetSize]} (+${qty})`;
+      }
+
+      // 3. Log repair history
+      if (!Array.isArray(state.repairs)) state.repairs = [];
+      state.repairs.unshift({
+        id: 'RP-' + Date.now(),
+        date: new Date().toISOString().slice(0, 10),
+        articleId: matchedArt ? matchedArt.id : (r.articleId || ''),
+        articleName: r.articleName,
+        size: targetSize,
+        qty,
+        action,
+        origReason: r.reason || '',
+        note
+      });
+
+      logAudit({
+        action: 'Perbaiki Barang Reject',
+        code: 'REPAIR',
+        articleId: matchedArt ? matchedArt.id : (r.articleId || r.batchId || rid),
+        articleName: r.articleName,
+        changes: `Perbaiki ${qty} pcs size ${targetSize} (${action}) · ${stockNote}`,
+        note
+      });
+
+      saveState(); closeModal('repairRejectModal'); render(); updateNotifBadge(false);
+      toast(`${qty} pcs "${r.articleName}" selesai diperbaiki${returnStock && matchedArt ? ' & masuk stok normal' : ''}.`);
+    });
+
   </script>
 </body>
 </html>
