@@ -477,6 +477,7 @@
           <button type="button" id="openProdRejectTopBtn" class="btn-tap shrink-0 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700">+ Input Reject</button>
         </div>
       </div>
+      <div id="prodDupPhotoBanner" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-xs text-amber-950"></div>
       <div id="prodCatalogList" class="grid grid-cols-1 gap-2.5 sm:grid-cols-2"></div>
     </div>
     <div id="batchList" class="space-y-3"></div>
@@ -945,7 +946,7 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       document.getElementById('rejectTotLabel').textContent = totRej + ' pcs';
       document.getElementById('rejectList').innerHTML = rejects.length ? rejects.map(r => {
         const matchedArt = (state.articles || []).find(a => a.id === r.articleId || a.id === r.sku || a.id === r.batchId);
-        const thumb = r.imageUrl || (matchedArt ? (matchedArt.imageUrl || teeSvg(matchedArt.color)) : '');
+        const thumb = (matchedArt && matchedArt.imageUrl) ? matchedArt.imageUrl : (r.imageUrl || (matchedArt ? teeSvg(matchedArt.color) : ''));
         const sizeBadge = r.size ? `<span class="rounded bg-white border border-rose-200 px-1.5 py-0.5 text-[10px] font-bold text-rose-800">Size ${r.size}</span>` : '';
         const dedBadge = r.deducted ? `<span class="rounded bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800">Potong stok</span>` : '';
         return `
@@ -1456,7 +1457,29 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       if (!wrap) return;
       const arts = Array.isArray(state.articles) ? state.articles : [];
       const q = prodCatQuery.trim().toLowerCase();
-      const filtered = arts.filter(a => !q || [a.id, a.name, a.color, a.type].some(x => String(x || '').toLowerCase().includes(q)));
+      const { dupIds, groups: dupGroups } = getDupPhotoMap(arts);
+      const dupBanner = document.getElementById('prodDupPhotoBanner');
+      if (dupBanner) {
+        if (dupGroups.length > 0) {
+          dupBanner.classList.remove('hidden');
+          const summary = dupGroups.map(gr => gr.articles.map(x => `${x.name} (${x.id})`).join(' = ')).join(' · ');
+          dupBanner.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-amber-900">⚠ Perhatian: ${dupIds.size} artikel memakai foto yang sama — cek Nama & SKU sebelum koreksi!</p>
+                <p class="mt-0.5 text-[11px] text-amber-800 break-words">${escAttr(summary)}</p>
+              </div>
+              <button type="button" id="toggleProdDupFilterBtn" class="shrink-0 rounded-lg border border-amber-400 bg-white px-2.5 py-1 text-[11px] font-semibold text-amber-900 hover:bg-amber-100">${_prodDupOnlyFilter ? 'Tampilkan Semua' : 'Lihat yang Duplikat'}</button>
+            </div>`;
+          const btn = document.getElementById('toggleProdDupFilterBtn');
+          if (btn) btn.addEventListener('click', () => { _prodDupOnlyFilter = !_prodDupOnlyFilter; renderProdCatalog(); });
+        } else {
+          _prodDupOnlyFilter = false;
+          dupBanner.classList.add('hidden');
+          dupBanner.innerHTML = '';
+        }
+      }
+      const filtered = arts.filter(a => (!_prodDupOnlyFilter || dupIds.has(a.id)) && (!q || [a.id, a.name, a.color, a.type].some(x => String(x || '').toLowerCase().includes(q))));
       if (!filtered.length) {
         wrap.innerHTML = '<p class="col-span-full py-6 text-center text-xs text-slate-400">Artikel tidak ditemukan.</p>';
         return;
@@ -1468,14 +1491,16 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         const imgSrc = a.imageUrl || teeSvg(a.color);
         const artRejs = getArticleRejects(a);
         const artRejQty = artRejs.reduce((s, r) => s + Number(r.qty || 0), 0);
+        const isDupPhoto = dupIds.has(a.id);
         return `
-          <div class="rounded-xl border ${artRejQty > 0 ? 'border-rose-300 bg-rose-50/20' : 'border-slate-200 bg-slate-50/70'} p-3 text-xs space-y-2">
+          <div class="rounded-xl border ${artRejQty > 0 ? 'border-rose-300 bg-rose-50/20' : (isDupPhoto ? 'border-amber-400 bg-amber-50/30' : 'border-slate-200 bg-slate-50/70')} p-3 text-xs space-y-2">
             <div class="relative">
-              <button type="button" data-iv="${a.id}" class="iv-btn group relative block aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white">
-                <img src="${smartImgUrl(a.imageUrl, 600, a.color)}" data-raw-url="${a.imageUrl || ''}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="handleSmartImgErr(this, 600, '${String(a.color || '').replace(/'/g, '')}')" alt="${a.name}" class="h-full w-full object-cover transition group-hover:scale-105" />
+              <button type="button" data-iv="${escAttr(a.id)}" class="iv-btn group relative block aspect-[4/3] w-full overflow-hidden rounded-lg border border-slate-200 bg-white">
+                <img src="${smartImgUrl(a.imageUrl, 600, a.color)}" data-art-id="${escAttr(a.id)}" data-raw-url="${escAttr(a.imageUrl || '')}" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="handleSmartImgErr(this, 600, '${String(a.color || '').replace(/'/g, '')}')" alt="${escAttr(a.name)}" class="h-full w-full object-cover transition group-hover:scale-105" />
                 <span class="absolute bottom-1.5 right-1.5 rounded bg-slate-900/75 px-1.5 py-0.5 text-[9px] font-medium text-white">${a.imageUrl ? 'Lihat Foto' : 'Ilustrasi'}</span>
+                ${isDupPhoto ? '<span class="absolute bottom-1.5 left-1.5 rounded bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold text-white shadow">⚠ Foto sama</span>' : ''}
               </button>
-              ${artRejQty > 0 ? `<button type="button" data-rj-det="${a.id}" class="rj-det-btn absolute top-1.5 left-1.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow hover:bg-rose-700">⚠ Reject ${artRejQty} pcs</button>` : ''}
+              ${artRejQty > 0 ? `<button type="button" data-rj-det="${escAttr(a.id)}" class="rj-det-btn absolute top-1.5 left-1.5 rounded-full bg-rose-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow hover:bg-rose-700">⚠ Reject ${artRejQty} pcs</button>` : ''}
             </div>
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
@@ -1592,9 +1617,16 @@ const STORAGE_KEY = 'saneero_pusat_v1';
         document.getElementById('aeCode').focus();
         return;
       }
+      const newSkuVal = document.getElementById('aeSku').value.trim() || prev.id;
+      const dupSkuArt = state.articles.find((x, idx) => idx !== i && String(x.id || '').toLowerCase() === newSkuVal.toLowerCase());
+      if (dupSkuArt) {
+        toast(`SKU "${newSkuVal}" sudah dipakai artikel "${dupSkuArt.name}". Gunakan SKU unik.`);
+        document.getElementById('aeSku').focus();
+        return;
+      }
       const next = {
         ...prev,
-        id: document.getElementById('aeSku').value.trim() || prev.id,
+        id: newSkuVal,
         type: document.getElementById('aeType').value,
         name: document.getElementById('aeName').value.trim(),
         color: document.getElementById('aeColor').value.trim(),
@@ -1821,6 +1853,36 @@ const STORAGE_KEY = 'saneero_pusat_v1';
       }
       img.onerror = null;
       if (typeof teeSvg === 'function') img.src = teeSvg(fallbackColor || '');
+    }
+
+    let _prodDupOnlyFilter = false;
+    function getPhotoKey(rawUrl, driveFileId) {
+      const fid = String(driveFileId || '').trim() || extractDriveId(rawUrl || '');
+      if (fid) return 'drive:' + fid;
+      const s = String(rawUrl || '').trim();
+      if (!s) return '';
+      return 'url:' + s.slice(0, 180) + ':' + s.length;
+    }
+    function getDupPhotoMap(articles) {
+      const map = new Map();
+      (articles || []).forEach(a => {
+        const k = getPhotoKey(a.imageUrl, a.driveFileId);
+        if (!k) return;
+        if (!map.has(k)) map.set(k, []);
+        map.get(k).push(a);
+      });
+      const dupIds = new Set();
+      const groups = [];
+      map.forEach((arr, k) => {
+        if (arr.length >= 2) {
+          groups.push({ key: k, articles: arr });
+          arr.forEach(a => dupIds.add(a.id));
+        }
+      });
+      return { dupIds, groups };
+    }
+    function escAttr(v) {
+      return String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     }
 
     function teeSvg(c) {
